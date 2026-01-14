@@ -9,6 +9,7 @@ import { ProjectileManager } from '../managers/ProjectileManager.js';
 import { CollisionManager } from '../managers/CollisionManager.js';
 import { UIManager } from '../managers/UIManager.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
+import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
 
 export class GameScene extends Phaser.Scene {
@@ -27,12 +28,18 @@ export class GameScene extends Phaser.Scene {
     // 初始化游戏状态管理器
     this.gameState = new GameStateManager(this);
     
+    // 初始化背景系统
+    this.backgroundSystem = new BackgroundSystem(this);
+
     // 初始化玩家（屏幕中央）
     this.player = new Player(
       this,
       GameConfig.CANVAS_WIDTH / 2,
       GameConfig.CANVAS_HEIGHT / 2
     );
+    
+    // 设置摄像机跟随
+    this.cameras.main.startFollow(this.player.sprite, true, 0.1, 0.1);
     
     // 初始化管理器
     this.enemyManager = new EnemyManager(this);
@@ -54,6 +61,9 @@ export class GameScene extends Phaser.Scene {
       left: Phaser.Input.Keyboard.KeyCodes.A,
       right: Phaser.Input.Keyboard.KeyCodes.D
     });
+    
+    // 设置冲刺键
+    this.dashKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
   }
   
   /**
@@ -67,13 +77,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     
+    // 更新背景（无限滚动）
+    this.backgroundSystem.update();
+
     // 更新玩家
     this.player.update(
       time,
       this.cursors,
       this.wasd,
       this.input.activePointer,
-      this.projectileManager
+      this.projectileManager,
+      this.dashKey
     );
     
     // 检查玩家是否死亡

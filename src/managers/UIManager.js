@@ -30,7 +30,7 @@ export class UIManager {
       fontFamily: 'Arial',
       stroke: '#000',
       strokeThickness: 3
-    });
+    }).setScrollFactor(0);
     this.healthText.setDepth(1000); // 确保在最上层
     
     // 创建击杀数文本（右上角）
@@ -45,7 +45,7 @@ export class UIManager {
         stroke: '#000',
         strokeThickness: 3
       }
-    ).setOrigin(1, 0);
+    ).setOrigin(1, 0).setScrollFactor(0);
     this.killText.setDepth(1000);
     
     // 创建时间文本（顶部中央）
@@ -60,7 +60,7 @@ export class UIManager {
         stroke: '#000',
         strokeThickness: 3
       }
-    ).setOrigin(0.5, 0);
+    ).setOrigin(0.5, 0).setScrollFactor(0);
     this.timeText.setDepth(1000);
   }
   
@@ -103,7 +103,7 @@ export class UIManager {
       GameConfig.CANVAS_HEIGHT,
       0x000000,
       0.7
-    );
+    ).setScrollFactor(0);
     overlay.setDepth(2000);
     
     // 创建游戏结束标题
@@ -118,7 +118,7 @@ export class UIManager {
         stroke: '#000',
         strokeThickness: 6
       }
-    ).setOrigin(0.5);
+    ).setOrigin(0.5).setScrollFactor(0);
     gameOverTitle.setDepth(2001);
     
     // 显示生存时间
@@ -134,7 +134,7 @@ export class UIManager {
         stroke: '#000',
         strokeThickness: 4
       }
-    ).setOrigin(0.5);
+    ).setOrigin(0.5).setScrollFactor(0);
     timeText.setDepth(2001);
     
     // 显示击杀数量
@@ -149,7 +149,7 @@ export class UIManager {
         stroke: '#000',
         strokeThickness: 4
       }
-    ).setOrigin(0.5);
+    ).setOrigin(0.5).setScrollFactor(0);
     killsText.setDepth(2001);
     
     // 创建重新开始按钮背景
@@ -159,7 +159,7 @@ export class UIManager {
       200,
       50,
       0x4CAF50
-    );
+    ).setScrollFactor(0);
     buttonBg.setDepth(2001);
     buttonBg.setInteractive({ useHandCursor: true });
     
@@ -175,7 +175,7 @@ export class UIManager {
         stroke: '#000',
         strokeThickness: 3
       }
-    ).setOrigin(0.5);
+    ).setOrigin(0.5).setScrollFactor(0);
     buttonText.setDepth(2002);
     
     // 按钮悬停效果

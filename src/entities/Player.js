@@ -25,6 +25,13 @@ export class Player {
     
     // 攻击计时
     this.lastFireTime = 0;
+
+    // 冲刺状态
+    this.isDashing = false;
+    this.lastDashTime = 0;
+    this.dashEndTime = 0;
+    this.dashDirection = new Phaser.Math.Vector2(0, 0);
+    this.lastGhostTime = 0;
     
     // 创建圆形精灵
     this.sprite = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, GameConfig.PLAYER.COLOR);
@@ -42,7 +49,8 @@ export class Player {
     scene.physics.add.existing(this.sprite);
     
     // 设置碰撞边界
-    this.sprite.body.setCollideWorldBounds(true);
+    // 无限地图不需要世界边界限制
+    // this.sprite.body.setCollideWorldBounds(true);
     
     // 设置圆形碰撞体
     this.sprite.body.setCircle(GameConfig.PLAYER.RADIUS);
@@ -55,10 +63,22 @@ export class Player {
    * @param {object} wasd - WASD 键输入对象
    * @param {Phaser.Input.Pointer} pointer - 鼠标指针对象
    * @param {ProjectileManager} projectileManager - 弹幕管理器（可选）
+   * @param {Phaser.Input.Keyboard.Key} dashKey - 冲刺按键（可选）
    */
-  update(time, cursors, wasd, pointer, projectileManager = null) {
+  update(time, cursors, wasd, pointer, projectileManager = null, dashKey = null) {
     // 更新无敌状态
     this.updateInvincibility(time);
+    
+    // 处理冲刺
+    if (dashKey) {
+        this.handleDash(time, dashKey, cursors, wasd);
+    }
+
+    // 如果正在冲刺，只处理冲刺效果
+    if (this.isDashing) {
+        this.updateDash(time);
+        return; // 冲刺期间不能控制移动和射击
+    }
     
     // 处理移动输入
     this.handleMovement(cursors, wasd);
@@ -70,6 +90,100 @@ export class Player {
     if (projectileManager) {
       this.handleAutoAttack(time, pointer, projectileManager);
     }
+  }
+
+  /**
+   * 处理冲刺输入和启动
+   */
+  handleDash(time, dashKey, cursors, wasd) {
+      // 检查冷却
+      if (time - this.lastDashTime < GameConfig.PLAYER.DASH_COOLDOWN) {
+          return;
+      }
+
+      // 检查按键
+      if (Phaser.Input.Keyboard.JustDown(dashKey)) {
+          // 确定冲刺方向
+          let velocityX = 0;
+          let velocityY = 0;
+
+          if (cursors.left.isDown || wasd.left.isDown) velocityX = -1;
+          else if (cursors.right.isDown || wasd.right.isDown) velocityX = 1;
+
+          if (cursors.up.isDown || wasd.up.isDown) velocityY = -1;
+          else if (cursors.down.isDown || wasd.down.isDown) velocityY = 1;
+
+          // 如果没有移动输入，默认不冲刺或者向鼠标方向？通常是移动方向。
+          // 如果静止，则不冲刺
+          if (velocityX === 0 && velocityY === 0) {
+              return;
+          }
+
+          // 归一化
+          const length = Math.sqrt(velocityX * velocityX + velocityY * velocityY);
+          this.dashDirection.x = velocityX / length;
+          this.dashDirection.y = velocityY / length;
+
+          // 开始冲刺
+          this.isDashing = true;
+          this.lastDashTime = time;
+          this.dashEndTime = time + GameConfig.PLAYER.DASH_DURATION;
+          
+          // 设置冲刺速度
+          this.sprite.body.setVelocity(
+              this.dashDirection.x * GameConfig.PLAYER.DASH_SPEED,
+              this.dashDirection.y * GameConfig.PLAYER.DASH_SPEED
+          );
+
+          // 开启无敌
+          this.isInvincible = true;
+          this.invincibilityTimer = this.dashEndTime; // 冲刺结束时取消无敌（或者保持一小段时间）
+      }
+  }
+
+  /**
+   * 更新冲刺状态（残影等）
+   */
+  updateDash(time) {
+      // 检查冲刺结束
+      if (time >= this.dashEndTime) {
+          this.isDashing = false;
+          // 冲刺结束，重置速度为0，防止惯性滑行太远，下一帧 handleMovement 会接管
+          this.sprite.body.setVelocity(0, 0);
+          
+          return;
+      }
+      
+      // 强制维持冲刺速度（防止被物理碰撞或其他因素改变）
+      this.sprite.body.setVelocity(
+          this.dashDirection.x * GameConfig.PLAYER.DASH_SPEED,
+          this.dashDirection.y * GameConfig.PLAYER.DASH_SPEED
+      );
+
+      // 生成残影
+      if (time - this.lastGhostTime >= GameConfig.PLAYER.DASH_GHOST_INTERVAL) {
+          this.createDashGhost();
+          this.lastGhostTime = time;
+      }
+  }
+
+  createDashGhost() {
+      const ghost = this.scene.add.circle(
+          this.sprite.x, 
+          this.sprite.y, 
+          GameConfig.PLAYER.RADIUS, 
+          GameConfig.PLAYER.COLOR
+      );
+      ghost.setAlpha(0.5);
+      
+      this.scene.tweens.add({
+          targets: ghost,
+          alpha: 0,
+          duration: 300,
+          onComplete: () => {
+              ghost.destroy();
+          }
+      });
   }
   
   /**

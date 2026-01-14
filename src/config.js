@@ -15,7 +15,11 @@ export const GameConfig = {
     RADIUS: 16,                    // 碰撞半径（像素）
     COLOR: 0x3498db,               // 颜色（蓝色）
     INVINCIBILITY_DURATION: 500,   // 无敌时间（毫秒）
-    BLINK_INTERVAL: 100            // 受击闪烁间隔（毫秒）
+    BLINK_INTERVAL: 100,           // 受击闪烁间隔（毫秒）
+    DASH_SPEED: 600,               // 冲刺速度
+    DASH_DURATION: 200,            // 冲刺持续时间（毫秒）
+    DASH_COOLDOWN: 1000,           // 冲刺冷却时间（毫秒）
+    DASH_GHOST_INTERVAL: 50        // 残影生成间隔（毫秒）
   },
   
   // 敌人配置
