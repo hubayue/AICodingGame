@@ -1,0 +1,233 @@
+/**
+ * 玩家类
+ * 管理玩家角色的状态、移动、攻击和受伤逻辑
+ */
+
+import { GameConfig } from '../config.js';
+
+export class Player {
+  /**
+   * 构造函数
+   * @param {Phaser.Scene} scene - Phaser 场景实例
+   * @param {number} x - 初始 X 坐标
+   * @param {number} y - 初始 Y 坐标
+   */
+  constructor(scene, x, y) {
+    this.scene = scene;
+    
+    // 生命值属性
+    this.health = GameConfig.PLAYER.MAX_HEALTH;
+    this.maxHealth = GameConfig.PLAYER.MAX_HEALTH;
+    
+    // 无敌状态
+    this.isInvincible = false;
+    this.invincibilityTimer = 0;
+    
+    // 攻击计时
+    this.lastFireTime = 0;
+    
+    // 创建圆形精灵
+    this.sprite = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, GameConfig.PLAYER.COLOR);
+    
+    // 添加视觉指示器（一个小三角形指向鼠标方向）
+    this.directionIndicator = scene.add.triangle(
+      x, y,
+      0, -8,    // 顶点
+      -4, 4,    // 左下
+      4, 4,     // 右下
+      0xffffff  // 白色
+    );
+    
+    // 启用物理引擎
+    scene.physics.add.existing(this.sprite);
+    
+    // 设置碰撞边界
+    this.sprite.body.setCollideWorldBounds(true);
+    
+    // 设置圆形碰撞体
+    this.sprite.body.setCircle(GameConfig.PLAYER.RADIUS);
+  }
+  
+  /**
+   * 更新方法（每帧调用）
+   * @param {number} time - 游戏运行时间（毫秒）
+   * @param {object} cursors - 方向键输入对象
+   * @param {object} wasd - WASD 键输入对象
+   * @param {Phaser.Input.Pointer} pointer - 鼠标指针对象
+   * @param {ProjectileManager} projectileManager - 弹幕管理器（可选）
+   */
+  update(time, cursors, wasd, pointer, projectileManager = null) {
+    // 更新无敌状态
+    this.updateInvincibility(time);
+    
+    // 处理移动输入
+    this.handleMovement(cursors, wasd);
+    
+    // 处理朝向鼠标
+    this.handleRotation(pointer);
+    
+    // 处理自动攻击
+    if (projectileManager) {
+      this.handleAutoAttack(time, pointer, projectileManager);
+    }
+  }
+  
+  /**
+   * 处理自动攻击
+   * @param {number} time - 游戏运行时间（毫秒）
+   * @param {Phaser.Input.Pointer} pointer - 鼠标指针对象
+   * @param {ProjectileManager} projectileManager - 弹幕管理器
+   */
+  handleAutoAttack(time, pointer, projectileManager) {
+    // 检查是否到达发射间隔
+    if (time - this.lastFireTime >= GameConfig.PROJECTILE.FIRE_RATE) {
+      // 发射灵气弹
+      projectileManager.createProjectile(
+        this.sprite.x,
+        this.sprite.y,
+        pointer.worldX,
+        pointer.worldY
+      );
+      
+      // 更新上次发射时间
+      this.lastFireTime = time;
+    }
+  }
+  
+  /**
+   * 处理玩家朝向
+   * @param {Phaser.Input.Pointer} pointer - 鼠标指针对象
+   */
+  handleRotation(pointer) {
+    // 计算玩家到鼠标的角度
+    const angle = Phaser.Math.Angle.Between(
+      this.sprite.x,
+      this.sprite.y,
+      pointer.worldX,
+      pointer.worldY
+    );
+    
+    // 旋转方向指示器
+    this.directionIndicator.setRotation(angle + Math.PI / 2); // +90度因为三角形默认朝上
+    
+    // 更新指示器位置（跟随玩家）
+    this.directionIndicator.setPosition(this.sprite.x, this.sprite.y);
+  }
+  
+  /**
+   * 处理玩家移动
+   * @param {object} cursors - 方向键输入对象
+   * @param {object} wasd - WASD 键输入对象
+   */
+  handleMovement(cursors, wasd) {
+    // 获取输入方向
+    let velocityX = 0;
+    let velocityY = 0;
+    
+    // 检查左右移动（方向键或 A/D）
+    if (cursors.left.isDown || wasd.left.isDown) {
+      velocityX = -1;
+    } else if (cursors.right.isDown || wasd.right.isDown) {
+      velocityX = 1;
+    }
+    
+    // 检查上下移动（方向键或 W/S）
+    if (cursors.up.isDown || wasd.up.isDown) {
+      velocityY = -1;
+    } else if (cursors.down.isDown || wasd.down.isDown) {
+      velocityY = 1;
+    }
+    
+    // 对角线移动时进行向量归一化
+    if (velocityX !== 0 && velocityY !== 0) {
+      // 使用勾股定理归一化向量，保持恒定速度
+      const length = Math.sqrt(velocityX * velocityX + velocityY * velocityY);
+      velocityX /= length;
+      velocityY /= length;
+    }
+    
+    // 应用速度
+    this.sprite.body.setVelocity(
+      velocityX * GameConfig.PLAYER.SPEED,
+      velocityY * GameConfig.PLAYER.SPEED
+    );
+  }
+  
+  /**
+   * 受到伤害
+   * @param {number} amount - 伤害值
+   * @param {number} time - 当前游戏时间
+   */
+  takeDamage(amount, time) {
+    // 如果处于无敌状态，不受伤害
+    if (this.isInvincible) {
+      return;
+    }
+    
+    // 扣除生命值
+    this.health -= amount;
+    
+    // 确保生命值不低于 0
+    if (this.health < 0) {
+      this.health = 0;
+    }
+    
+    // 触发无敌时间
+    this.isInvincible = true;
+    this.invincibilityTimer = time + GameConfig.PLAYER.INVINCIBILITY_DURATION;
+    
+    // 实现闪烁效果
+    this.startBlinkEffect(time);
+  }
+  
+  /**
+   * 开始闪烁效果
+   * @param {number} time - 当前游戏时间
+   */
+  startBlinkEffect(time) {
+    // 使用 Phaser Tween 实现闪烁效果
+    this.scene.tweens.add({
+      targets: [this.sprite, this.directionIndicator],
+      alpha: 0.3,
+      duration: GameConfig.PLAYER.BLINK_INTERVAL,
+      yoyo: true,
+      repeat: Math.floor(GameConfig.PLAYER.INVINCIBILITY_DURATION / (GameConfig.PLAYER.BLINK_INTERVAL * 2)) - 1,
+      onComplete: () => {
+        // 恢复完全不透明
+        this.sprite.alpha = 1;
+        this.directionIndicator.alpha = 1;
+      }
+    });
+  }
+  
+  /**
+   * 更新无敌状态（在 update 方法中调用）
+   * @param {number} time - 当前游戏时间
+   */
+  updateInvincibility(time) {
+    if (this.isInvincible && time >= this.invincibilityTimer) {
+      this.isInvincible = false;
+    }
+  }
+  
+  /**
+   * 检查玩家是否死亡
+   * @returns {boolean} 是否死亡
+   */
+  isDead() {
+    return this.health <= 0;
+  }
+  
+  /**
+   * 销毁玩家对象
+   */
+  destroy() {
+    if (this.sprite) {
+      this.sprite.destroy();
+    }
+    if (this.directionIndicator) {
+      this.directionIndicator.destroy();
+    }
+  }
+}
+

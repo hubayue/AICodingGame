@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>修仙幸存者 - 单元测试</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        h1 {
+            color: #3498db;
+        }
+        #test-output {
+            background-color: #2a2a2a;
+            padding: 20px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .success {
+            color: #2ecc71;
+        }
+        .error {
+            color: #e74c3c;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <h1>修仙幸存者 MVP - 单元测试</h1>
+    <button onclick="runTests()">运行测试</button>
+    <div id="test-output">点击"运行测试"按钮开始测试...</div>
+    
+    <!-- Phaser 3 CDN (需要用于某些类型定义) -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+    
+    <script type="module">
+        import { runPlayerTests } from './src/entities/Player.test.js';
+        
+        // 重定向 console.log 到页面
+        const output = document.getElementById('test-output');
+        const originalLog = console.log;
+        const originalError = console.error;
+        
+        console.log = function(...args) {
+            const message = args.join(' ');
+            const line = document.createElement('div');
+            
+            if (message.includes('✓')) {
+                line.className = 'success';
+            } else if (message.includes('通过')) {
+                line.className = 'success';
+            }
+            
+            line.textContent = message;
+            output.appendChild(line);
+            originalLog.apply(console, args);
+        };
+        
+        console.error = function(...args) {
+            const message = args.join(' ');
+            const line = document.createElement('div');
+            line.className = 'error';
+            line.textContent = message;
+            output.appendChild(line);
+            originalError.apply(console, args);
+        };
+        
+        window.runTests = async function() {
+            output.innerHTML = '';
+            const success = await runPlayerTests();
+            
+            if (success) {
+                const summary = document.createElement('div');
+                summary.className = 'success';
+                summary.textContent = '\n✓ 所有测试通过！';
+                output.appendChild(summary);
+            } else {
+                const summary = document.createElement('div');
+                summary.className = 'error';
+                summary.textContent = '\n✗ 部分测试失败，请检查上面的错误信息';
+                output.appendChild(summary);
+            }
+        };
+    </script>
+</body>
+</html>
+
