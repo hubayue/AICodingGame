@@ -33,8 +33,17 @@ export class Player {
     this.dashDirection = new Phaser.Math.Vector2(0, 0);
     this.lastGhostTime = 0;
     
-    // 创建圆形精灵
-    this.sprite = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, GameConfig.PLAYER.COLOR);
+    // 创建精灵
+    // this.sprite = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, GameConfig.PLAYER.COLOR);
+    this.sprite = scene.physics.add.sprite(x, y, 'player_anim');
+    
+    // 调整大小 (保持宽高比)
+    // 原始帧 80x64. 让高度对应 48px (1.5倍碰撞体大小)
+    const scale = 48 / 64;
+    this.sprite.setScale(scale);
+    
+    // 播放动画
+    this.sprite.play('player_run');
     
     // 添加视觉指示器（一个小三角形指向鼠标方向）
     this.directionIndicator = scene.add.triangle(
@@ -45,15 +54,27 @@ export class Player {
       0xffffff  // 白色
     );
     
-    // 启用物理引擎
-    scene.physics.add.existing(this.sprite);
+    // 启用物理引擎 (Already added via physics.add.sprite)
+    // scene.physics.add.existing(this.sprite);
     
     // 设置碰撞边界
     // 无限地图不需要世界边界限制
     // this.sprite.body.setCollideWorldBounds(true);
     
     // 设置圆形碰撞体
+    // 碰撞半径 16. Offset 需要调整以居中
     this.sprite.body.setCircle(GameConfig.PLAYER.RADIUS);
+    
+    // 手动调整 Offset 以便 Hitbox 在脚底或中心
+    // Sprite 原始 80x64. Scale 0.75 -> 60x48.
+    // Body Circle 16 (32 dia).
+    // setCircle 会自动计算 offset? 不一定完美。
+    // 通常 setCircle(radius, offsetX, offsetY)
+    // 这里我们先简单设置，如果偏了再调
+    this.sprite.body.setOffset(
+        (this.sprite.width - GameConfig.PLAYER.RADIUS * 2) / 2,
+        (this.sprite.height - GameConfig.PLAYER.RADIUS * 2) / 2
+    );
   }
   
   /**
@@ -90,6 +111,12 @@ export class Player {
     // if (projectileManager) {
     //   this.handleAutoAttack(time, pointer, projectileManager);
     // }
+
+    // Y-Sorting: 深度随 Y 坐标变化
+    this.sprite.setDepth(this.sprite.y);
+    if (this.directionIndicator) {
+        this.directionIndicator.setDepth(this.sprite.y + 1);
+    }
   }
 
   /**
@@ -168,13 +195,16 @@ export class Player {
   }
 
   createDashGhost() {
-      const ghost = this.scene.add.circle(
-          this.sprite.x, 
-          this.sprite.y, 
-          GameConfig.PLAYER.RADIUS, 
-          GameConfig.PLAYER.COLOR
-      );
+      // const ghost = this.scene.add.circle(
+      //     this.sprite.x, 
+      //     this.sprite.y, 
+      //     GameConfig.PLAYER.RADIUS, 
+      //     GameConfig.PLAYER.COLOR
+      // );
+      const ghost = this.scene.add.sprite(this.sprite.x, this.sprite.y, 'player');
+      ghost.setDisplaySize(this.sprite.displayWidth, this.sprite.displayHeight);
       ghost.setAlpha(0.5);
+      ghost.setTint(0x3498db); // Blue tint for dash
       
       this.scene.tweens.add({
           targets: ghost,
@@ -226,6 +256,13 @@ export class Player {
     
     // 更新指示器位置（跟随玩家）
     this.directionIndicator.setPosition(this.sprite.x, this.sprite.y);
+
+    // 翻转精灵 (假定精灵默认朝右)
+    if (pointer.worldX < this.sprite.x) {
+        this.sprite.setFlipX(true);
+    } else {
+        this.sprite.setFlipX(false);
+    }
   }
   
   /**
@@ -258,6 +295,16 @@ export class Player {
       const length = Math.sqrt(velocityX * velocityX + velocityY * velocityY);
       velocityX /= length;
       velocityY /= length;
+    }
+
+    // 动画控制
+    if (velocityX !== 0 || velocityY !== 0) {
+        if (!this.sprite.anims.isPlaying) {
+            this.sprite.play('player_run');
+        }
+    } else {
+        this.sprite.stop();
+        // this.sprite.setFrame(0); // 停在第一帧
     }
     
     // 应用速度

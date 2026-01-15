@@ -11,6 +11,7 @@ import { UIManager } from '../managers/UIManager.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
 import { SkillManager } from '../managers/SkillManager.js';
 import { DropManager } from '../managers/DropManager.js';
+import { FloatingTextManager } from '../managers/FloatingTextManager.js';
 import { LevelUpUI } from '../ui/LevelUpUI.js';
 import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
@@ -24,11 +25,36 @@ export class GameScene extends Phaser.Scene {
   }
   
   /**
+   * 预加载资源
+   */
+  preload() {
+    // 加载图片素材
+    // this.load.image('player', 'assets/images/player.png');
+    this.load.spritesheet('player_anim', 'assets/images/player_anim.png', {
+        frameWidth: 80,
+        frameHeight: 64
+    });
+
+    this.load.image('enemy', 'assets/images/enemy.png');
+    this.load.image('background', 'assets/images/background.png');
+    this.load.image('proj_metal', 'assets/images/proj_metal.png');
+    this.load.image('proj_fire', 'assets/images/proj_fire.png');
+  }
+
+  /**
    * 创建场景
    * 初始化所有管理器和实体
    */
   create() {
-    // 初始化游戏状态管理器
+    // 创建动画
+    this.anims.create({
+        key: 'player_run',
+        frames: this.anims.generateFrameNumbers('player_anim', { start: 0, end: 5 }),
+        frameRate: 12,
+        repeat: -1
+    });
+
+    // 初始化游戏状态
     this.gameState = new GameStateManager(this);
     
     // 初始化背景系统
@@ -49,6 +75,7 @@ export class GameScene extends Phaser.Scene {
     this.projectileManager = new ProjectileManager(this);
     this.dropManager = new DropManager(this);
     this.skillManager = new SkillManager(this, this.player, this.projectileManager);
+    this.floatingTextManager = new FloatingTextManager(this);
     
     // 默认学习 飞剑 和 火球 (测试用)
     this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
@@ -60,7 +87,8 @@ export class GameScene extends Phaser.Scene {
       this.enemyManager,
       this.projectileManager,
       this.gameState,
-      this.dropManager
+      this.dropManager,
+      this.floatingTextManager
     );
     this.uiManager = new UIManager(this);
     this.levelUpUI = new LevelUpUI(this);

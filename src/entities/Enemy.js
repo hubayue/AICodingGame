@@ -33,9 +33,14 @@ export class Enemy {
     this.isBeingKnockedBack = false;
     this.knockbackEndTime = 0;
     
-    // 创建圆形精灵
-    this.sprite = scene.add.circle(x, y, GameConfig.ENEMY.RADIUS, GameConfig.ENEMY.COLOR);
-    scene.physics.add.existing(this.sprite);
+    // 创建精灵
+    // this.sprite = scene.add.circle(x, y, GameConfig.ENEMY.RADIUS, GameConfig.ENEMY.COLOR);
+    this.sprite = scene.physics.add.sprite(x, y, 'enemy');
+    this.sprite.setDisplaySize(GameConfig.ENEMY.RADIUS * 2, GameConfig.ENEMY.RADIUS * 2);
+    
+    // scene.physics.add.existing(this.sprite);
+    // this.sprite.body.setCircle(GameConfig.ENEMY.RADIUS);
+    this.sprite.body.setCircle(this.sprite.width / 2);
   }
   
   /**
@@ -68,6 +73,9 @@ export class Enemy {
       Math.cos(angle) * GameConfig.ENEMY.SPEED,
       Math.sin(angle) * GameConfig.ENEMY.SPEED
     );
+
+    // Y-Sorting
+    this.sprite.setDepth(this.sprite.y);
   }
   
   /**
@@ -77,6 +85,17 @@ export class Enemy {
    */
   takeDamage(amount) {
     this.health -= amount;
+    
+    // 受击闪白效果
+    // 纯色图片 setTint(0xffffff) 可能不会变白，因为 tint 是乘法混合
+    // 使用 setTintFill(0xffffff) 可以强制填充白色
+    this.sprite.setTintFill(0xffffff);
+    this.scene.time.delayedCall(100, () => {
+        if (this.sprite && this.sprite.active) {
+            this.sprite.clearTint();
+        }
+    });
+
     if (this.health <= 0) {
       this.destroy();
       return true; // 返回是否被击杀

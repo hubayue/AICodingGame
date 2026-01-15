@@ -14,14 +14,16 @@ export class CollisionManager {
    * @param {ProjectileManager} projectileManager - 弹幕管理器
    * @param {GameStateManager} gameStateManager - 游戏状态管理器
    * @param {DropManager} dropManager - 掉落物管理器
+   * @param {FloatingTextManager} floatingTextManager - 漂浮文字管理器
    */
-  constructor(scene, player, enemyManager, projectileManager, gameStateManager, dropManager) {
+  constructor(scene, player, enemyManager, projectileManager, gameStateManager, dropManager, floatingTextManager) {
     this.scene = scene;
     this.player = player;
     this.enemyManager = enemyManager;
     this.projectileManager = projectileManager;
     this.gameStateManager = gameStateManager;
     this.dropManager = dropManager;
+    this.floatingTextManager = floatingTextManager;
     
     // 设置碰撞检测
     this.setupCollisions();
@@ -106,6 +108,23 @@ export class CollisionManager {
     // 对敌人造成伤害
     const isKilled = enemy.takeDamage(projectile.damage);
     
+    // 伤害飘字
+    if (this.floatingTextManager) {
+        // 模拟暴击 (20% 几率)
+        const isCrit = Math.random() < 0.2;
+        const finalDamage = isCrit ? Math.floor(projectile.damage * 1.5) : projectile.damage;
+        const color = isCrit ? '#ff0000' : '#ffffff';
+        const size = isCrit ? 30 : 20;
+        
+        this.floatingTextManager.showText(
+            enemy.sprite.x, 
+            enemy.sprite.y - 20, 
+            finalDamage.toString(), 
+            color,
+            size
+        );
+    }
+
     // 销毁弹幕逻辑（支持穿透）
     if (projectile.pierceCount > 0) {
         projectile.pierceCount--;
@@ -145,6 +164,9 @@ export class CollisionManager {
       const config = projectile.config;
       const radius = config.EXPLOSION_RADIUS || 60;
       
+      // 屏幕震动
+      this.scene.cameras.main.shake(200, 0.01);
+
       // 简单的爆炸视觉效果 (可选)
       const explosion = this.scene.add.circle(projectile.sprite.x, projectile.sprite.y, radius, 0xFF4500, 0.5);
       this.scene.tweens.add({
