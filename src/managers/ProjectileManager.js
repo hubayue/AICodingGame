@@ -33,12 +33,13 @@ export class ProjectileManager {
   
   /**
    * 更新所有弹幕
+   * @param {number} time - 当前游戏时间
    */
-  update() {
+  update(time) {
     // 更新所有弹幕
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const projectile = this.projectiles[i];
-      projectile.update();
+      projectile.update(time);
       
       // 如果弹幕已被销毁，从数组中移除
       if (projectile.isDestroyed) {
@@ -53,20 +54,24 @@ export class ProjectileManager {
    * @param {number} y - 起始 Y 坐标
    * @param {number} targetX - 目标 X 坐标
    * @param {number} targetY - 目标 Y 坐标
+   * @param {object} config - 技能配置 (可选)
    * @returns {Projectile} 创建的弹幕对象
    */
-  createProjectile(x, y, targetX, targetY) {
+  createProjectile(x, y, targetX, targetY, config = null) {
     const PhaserLib = getPhaser();
     
     // 计算从起点到目标的角度
     const angle = PhaserLib.Math.Angle.Between(x, y, targetX, targetY);
     
+    // 使用配置的速度或默认速度
+    const speed = config ? config.SPEED : GameConfig.PROJECTILE.SPEED;
+
     // 计算速度向量
-    const velocityX = Math.cos(angle) * GameConfig.PROJECTILE.SPEED;
-    const velocityY = Math.sin(angle) * GameConfig.PROJECTILE.SPEED;
+    const velocityX = Math.cos(angle) * speed;
+    const velocityY = Math.sin(angle) * speed;
     
     // 创建弹幕
-    const projectile = new Projectile(this.scene, x, y, velocityX, velocityY);
+    const projectile = new Projectile(this.scene, x, y, velocityX, velocityY, config);
     this.projectiles.push(projectile);
     
     return projectile;

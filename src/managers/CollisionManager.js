@@ -13,13 +13,15 @@ export class CollisionManager {
    * @param {EnemyManager} enemyManager - 敌人管理器
    * @param {ProjectileManager} projectileManager - 弹幕管理器
    * @param {GameStateManager} gameStateManager - 游戏状态管理器
+   * @param {DropManager} dropManager - 掉落物管理器
    */
-  constructor(scene, player, enemyManager, projectileManager, gameStateManager) {
+  constructor(scene, player, enemyManager, projectileManager, gameStateManager, dropManager) {
     this.scene = scene;
     this.player = player;
     this.enemyManager = enemyManager;
     this.projectileManager = projectileManager;
     this.gameStateManager = gameStateManager;
+    this.dropManager = dropManager;
     
     // 设置碰撞检测
     this.setupCollisions();
@@ -43,6 +45,9 @@ export class CollisionManager {
     
     // 检测玩家与敌人的碰撞
     this.checkPlayerEnemyCollisions(time);
+
+    // 检测玩家与掉落物的碰撞 (收集)
+    this.checkPlayerDropCollisions();
   }
   
   /**
@@ -95,21 +100,102 @@ export class CollisionManager {
    * @param {number} time - 当前游戏时间
    */
   handleProjectileEnemyCollision(projectile, enemy, time) {
+    // 检查弹幕配置的特殊效果
+    const config = projectile.config;
+
     // 对敌人造成伤害
     const isKilled = enemy.takeDamage(projectile.damage);
     
-    // 销毁弹幕
-    projectile.destroy();
-    this.projectileManager.removeProjectile(projectile);
+    // 销毁弹幕逻辑（支持穿透）
+    if (projectile.pierceCount > 0) {
+        projectile.pierceCount--;
+    } else {
+        projectile.destroy();
+        this.projectileManager.removeProjectile(projectile);
+    }
     
     // 如果敌人被击杀，增加击杀数并从管理器中移除
     if (isKilled) {
       if (this.gameStateManager) {
         this.gameStateManager.addKill();
       }
+      
+      // 生成经验球
+      if (this.dropManager) {
+          this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
+      }
+
       this.enemyManager.removeEnemy(enemy);
+      return; // 敌人已死，后续效果不再触发
+    }
+
+    // 触发其他特殊效果（如火球爆炸、冰锥减速）
+    if (config) {
+        if (config.ID === GameConfig.SKILLS.FIRE.ID) {
+            // 火球爆炸：对周围敌人造成伤害
+            this.handleFireballExplosion(projectile, time);
+        } else if (config.ID === GameConfig.SKILLS.WATER.ID) {
+            // 冰锥减速 (暂未实现 Enemy 的 slow 方法)
+            // enemy.slowDown(config.SLOW_FACTOR, config.SLOW_DURATION);
+        }
     }
   }
+
+  handleFireballExplosion(projectile, time) {
+      const config = projectile.config;
+      const radius = config.EXPLOSION_RADIUS || 60;
+      
+      // 简单的爆炸视觉效果 (可选)
+      const explosion = this.scene.add.circle(projectile.sprite.x, projectile.sprite.y, radius, 0xFF4500, 0.5);
+      this.scene.tweens.add({
+          targets: explosion,
+          alpha: 0,
+          scale: 1.5,
+          duration: 200,
+          onComplete: () => explosion.destroy()
+      });
+
+      // 检测爆炸范围内的敌人
+      const enemies = this.enemyManager.enemies;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+          const enemy = enemies[i];
+          const dist = Phaser.Math.Distance.Between(projectile.sprite.x, projectile.sprite.y, enemy.sprite.x, enemy.sprite.y);
+          
+          if (dist <= radius) {
+              const isKilled = enemy.takeDamage(projectile.damage); // 爆炸造成等额伤害? 或者系数
+              if (isKilled) {
+                  this.gameStateManager.addKill();
+                  if (this.dropManager) {
+                    this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
+                  }
+                  this.enemyManager.removeEnemy(enemy);
+              }
+          }
+      }
+  }
+
+  checkPlayerDropCollisions() {
+      if (!this.dropManager) return;
+
+      const drops = this.dropManager.getDrops();
+      
+      // 使用倒序遍历，因为收集时会修改 drop 状态
+      // 但这里我们不直接从数组移除，只是标记收集
+      for (let i = drops.length - 1; i >= 0; i--) {
+          const drop = drops[i];
+          if (drop.isCollected) continue;
+
+          // 使用物理重叠或者距离
+          if (this.scene.physics.overlap(this.player.sprite, drop.sprite)) {
+              drop.collect();
+              // 增加经验值
+              if (this.gameStateManager) {
+                  this.gameStateManager.addExp(drop.value);
+              }
+          }
+      }
+  }
+
   
   /**
    * 处理玩家与敌人的碰撞

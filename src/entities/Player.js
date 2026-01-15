@@ -87,9 +87,9 @@ export class Player {
     this.handleRotation(pointer);
     
     // 处理自动攻击
-    if (projectileManager) {
-      this.handleAutoAttack(time, pointer, projectileManager);
-    }
+    // if (projectileManager) {
+    //   this.handleAutoAttack(time, pointer, projectileManager);
+    // }
   }
 
   /**

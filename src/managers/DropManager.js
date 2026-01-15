@@ -1,0 +1,35 @@
+import { ExpOrb } from '../entities/ExpOrb.js';
+
+export class DropManager {
+    constructor(scene) {
+        this.scene = scene;
+        this.drops = []; // Stores all active drops (Orbs, Stones)
+    }
+
+    spawnExpOrb(x, y, value) {
+        const orb = new ExpOrb(this.scene, x, y, value);
+        this.drops.push(orb);
+        return orb;
+    }
+
+    update(playerX, playerY) {
+        // Update all drops (check magnet)
+        for (let i = this.drops.length - 1; i >= 0; i--) {
+            const drop = this.drops[i];
+            
+            // Clean up collected/destroyed drops
+            if (drop.isCollected) {
+                this.drops.splice(i, 1);
+                continue;
+            }
+
+            // Magnet logic
+            // Default magnet range 150, speed 500
+            drop.update(playerX, playerY, 150, 500);
+        }
+    }
+
+    getDrops() {
+        return this.drops;
+    }
+}

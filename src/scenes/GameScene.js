@@ -9,6 +9,8 @@ import { ProjectileManager } from '../managers/ProjectileManager.js';
 import { CollisionManager } from '../managers/CollisionManager.js';
 import { UIManager } from '../managers/UIManager.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
+import { SkillManager } from '../managers/SkillManager.js';
+import { DropManager } from '../managers/DropManager.js';
 import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
 
@@ -44,12 +46,20 @@ export class GameScene extends Phaser.Scene {
     // 初始化管理器
     this.enemyManager = new EnemyManager(this);
     this.projectileManager = new ProjectileManager(this);
+    this.dropManager = new DropManager(this);
+    this.skillManager = new SkillManager(this, this.player, this.projectileManager);
+    
+    // 默认学习 飞剑 和 火球 (测试用)
+    this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
+    this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
+
     this.collisionManager = new CollisionManager(
       this,
       this.player,
       this.enemyManager,
       this.projectileManager,
-      this.gameState
+      this.gameState,
+      this.dropManager
     );
     this.uiManager = new UIManager(this);
     
@@ -104,8 +114,14 @@ export class GameScene extends Phaser.Scene {
     );
     
     // 更新弹幕
-    this.projectileManager.update();
+    this.projectileManager.update(time);
+
+    // 更新掉落物
+    this.dropManager.update(this.player.sprite.x, this.player.sprite.y);
     
+    // 更新技能
+    this.skillManager.update(time, this.input.activePointer);
+
     // 更新碰撞检测
     this.collisionManager.update(time);
     
@@ -113,7 +129,10 @@ export class GameScene extends Phaser.Scene {
     this.uiManager.update(
       this.player.health,
       this.gameState.kills,
-      this.gameState.getElapsedTime()
+      this.gameState.getElapsedTime(),
+      this.gameState.level,
+      this.gameState.exp,
+      this.gameState.nextLevelExp
     );
   }
   

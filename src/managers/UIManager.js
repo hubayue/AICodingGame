@@ -58,10 +58,24 @@ export class UIManager {
         fill: '#fff',
         fontFamily: 'Arial',
         stroke: '#000',
-        strokeThickness: 3
-      }
-    ).setOrigin(0.5, 0).setScrollFactor(0);
+      strokeThickness: 3
+    }).setOrigin(0.5, 0).setScrollFactor(0);
     this.timeText.setDepth(1000);
+
+    // 等级文本 (左下角)
+    this.levelText = this.scene.add.text(
+        16, 
+        GameConfig.CANVAS_HEIGHT - 30, 
+        '等级: 1', 
+        {
+          fontSize: '20px',
+          fill: '#fff',
+          fontFamily: 'Arial',
+          stroke: '#000',
+          strokeThickness: 3
+        }
+      ).setOrigin(0, 1).setScrollFactor(0);
+      this.levelText.setDepth(1000);
   }
   
   /**
@@ -69,8 +83,11 @@ export class UIManager {
    * @param {number} health - 当前生命值
    * @param {number} kills - 击杀数量
    * @param {number} time - 游戏时间（毫秒）
+   * @param {number} level - 当前等级
+   * @param {number} exp - 当前经验
+   * @param {number} nextLevelExp - 升级所需经验
    */
-  update(health, kills, time) {
+  update(health, kills, time, level = 1, exp = 0, nextLevelExp = 100) {
     // 更新生命值显示
     this.healthText.setText(`生命: ${Math.max(0, Math.floor(health))}`);
     
@@ -80,6 +97,11 @@ export class UIManager {
     // 更新时间显示（转换为秒）
     const seconds = Math.floor(time / 1000);
     this.timeText.setText(`时间: ${seconds}秒`);
+
+    // 更新等级显示
+    if (this.levelText) {
+        this.levelText.setText(`等级: ${level} (EXP: ${exp}/${nextLevelExp})`);
+    }
   }
   
   /**

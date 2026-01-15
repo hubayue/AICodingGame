@@ -26,6 +26,11 @@ export class GameStateManager {
     
     // 游戏开始时间（使用 scene.time.now 获取 Phaser 时间）
     this.startTime = this.scene.time.now;
+
+    // 升级系统
+    this.level = 1;
+    this.exp = 0;
+    this.nextLevelExp = 100;
   }
   
   /**
@@ -35,6 +40,30 @@ export class GameStateManager {
     this.kills++;
   }
   
+  addExp(amount) {
+      this.exp += amount;
+      // Check level up
+      if (this.exp >= this.nextLevelExp) {
+          this.levelUp();
+      }
+      // console.log(`Exp: ${this.exp}/${this.nextLevelExp}, Level: ${this.level}`);
+  }
+
+  levelUp() {
+      this.level++;
+      this.exp -= this.nextLevelExp;
+      this.nextLevelExp = Math.floor(this.nextLevelExp * 1.5); // Simple curve
+      
+      // Trigger Level Up Event (Pause Game, Show UI)
+      // For now, just log and maybe heal
+      console.log("Level Up! Level:", this.level);
+      
+      // Notify Scene to show Level Up UI
+      if (this.scene.handleLevelUp) {
+          this.scene.handleLevelUp(this.level);
+      }
+  }
+
   /**
    * 获取已经过的游戏时间（毫秒）
    * @returns {number} 游戏已进行的时间（毫秒）
