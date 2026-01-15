@@ -22,6 +22,9 @@ export class SkillManager {
             fire: false,
             earth: false
         };
+        
+        // Active Synergies
+        this.synergies = new Set();
 
         // Initialize with basic skill (Metal: Flying Sword) as starter? 
         // Or keep the default basic attack separate?
@@ -61,11 +64,66 @@ export class SkillManager {
             this.tags[type] = true;
             this.cooldowns.set(skillId, 0);
             console.log(`Learned skill: ${skillConfig.NAME}`);
+            
+            // Check synergies
+            this.checkSynergies();
         } else {
             // Upgrade logic (increase level, damage, etc.)
             const skill = this.activeSkills.get(skillId);
             skill.level++;
             console.log(`Upgraded skill: ${skillConfig.NAME} to level ${skill.level}`);
+        }
+    }
+
+    /**
+     * 获取 N 个随机技能选项
+     * 优先返回已拥有技能的升级选项，然后是新技能
+     * @param {number} count 
+     */
+    getRandomSkillOptions(count = 3) {
+        const options = [];
+        const allSkills = Object.values(GameConfig.SKILLS);
+        
+        // 1. 获取所有可用技能（包括已拥有的和未拥有的）
+        // 暂时简单随机，不分权重
+        // TODO: 权重逻辑 (优先升级)
+        
+        // 洗牌算法
+        const shuffled = [...allSkills].sort(() => 0.5 - Math.random());
+        
+        for (let i = 0; i < Math.min(count, shuffled.length); i++) {
+            const skillConfig = shuffled[i];
+            const currentSkill = this.activeSkills.get(skillConfig.ID);
+            
+            options.push({
+                id: skillConfig.ID,
+                name: skillConfig.NAME,
+                description: currentSkill 
+                    ? `Upgrade to Level ${currentSkill.level + 1}` 
+                    : "New Skill",
+                color: skillConfig.COLOR,
+                isNew: !currentSkill
+            });
+        }
+        
+        return options;
+    }
+    
+    /**
+     * 检查并激活融合技
+     */
+    checkSynergies() {
+        for (const [key, syn] of Object.entries(GameConfig.SYNERGIES)) {
+            if (this.synergies.has(syn.ID)) continue; // Already activated
+
+            // Check requirements
+            const allReqsMet = syn.REQ.every(tag => this.tags[tag]);
+            
+            if (allReqsMet) {
+                this.synergies.add(syn.ID);
+                console.log(`Synergy Activated: ${syn.NAME}`);
+                // TODO: Show synergy activation UI
+            }
         }
     }
 
@@ -108,23 +166,44 @@ export class SkillManager {
 
     fireFlyingSword(config, pointer) {
         // Similar to basic attack but with pierce and specific visual
+        let finalConfig = { ...config };
+        
+        // Apply Frozen Sword Synergy
+        if (this.synergies.has(GameConfig.SYNERGIES.FROZEN_SWORD.ID)) {
+            const effect = GameConfig.SYNERGIES.FROZEN_SWORD.EFFECT;
+            finalConfig.COLOR = effect.COLOR;
+            // The slowing effect logic needs to be handled in CollisionManager
+            // We can add a flag to the config
+            finalConfig.IS_FROZEN = true; 
+        }
+
         this.projectileManager.createProjectile(
             this.player.sprite.x,
             this.player.sprite.y,
             pointer.worldX,
             pointer.worldY,
-            config
+            finalConfig
         );
     }
 
     fireFireball(config, pointer) {
         // Creates a fireball projectile
+        let finalConfig = { ...config };
+
+        // Apply Samadhi Fire Synergy
+        if (this.synergies.has(GameConfig.SYNERGIES.SAMADHI_FIRE.ID)) {
+            const effect = GameConfig.SYNERGIES.SAMADHI_FIRE.EFFECT;
+            finalConfig.DAMAGE = Math.floor(config.DAMAGE * effect.DAMAGE_MULTIPLIER);
+            finalConfig.EXPLOSION_RADIUS = Math.floor(config.EXPLOSION_RADIUS * effect.RADIUS_MULTIPLIER);
+            finalConfig.COLOR = effect.COLOR;
+        }
+
         this.projectileManager.createProjectile(
             this.player.sprite.x,
             this.player.sprite.y,
             pointer.worldX,
             pointer.worldY,
-            config
+            finalConfig
         );
     }
 

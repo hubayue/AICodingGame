@@ -11,6 +11,7 @@ import { UIManager } from '../managers/UIManager.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
 import { SkillManager } from '../managers/SkillManager.js';
 import { DropManager } from '../managers/DropManager.js';
+import { LevelUpUI } from '../ui/LevelUpUI.js';
 import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
 
@@ -62,6 +63,7 @@ export class GameScene extends Phaser.Scene {
       this.dropManager
     );
     this.uiManager = new UIManager(this);
+    this.levelUpUI = new LevelUpUI(this);
     
     // 设置键盘输入
     this.cursors = this.input.keyboard.createCursorKeys();
@@ -83,7 +85,7 @@ export class GameScene extends Phaser.Scene {
    */
   update(time, delta) {
     // 如果游戏结束，停止更新
-    if (this.gameState.isGameOver) {
+    if (this.gameState.isGameOver || this.isPaused) {
       return;
     }
     
@@ -152,9 +154,34 @@ export class GameScene extends Phaser.Scene {
   }
   
   /**
+   * 处理升级事件
+   * @param {number} newLevel 
+   */
+  handleLevelUp(newLevel) {
+    // 暂停游戏
+    this.isPaused = true;
+    this.physics.pause();
+
+    // 获取随机技能选项
+    const options = this.skillManager.getRandomSkillOptions(3);
+
+    // 显示 UI
+    this.levelUpUI.show(options, (skillId) => {
+        // 选中技能的回调
+        this.skillManager.addSkill(skillId);
+        
+        // 恢复游戏
+        this.levelUpUI.hide();
+        this.isPaused = false;
+        this.physics.resume();
+    });
+  }
+
+  /**
    * 重启游戏
    */
   restart() {
+    this.isPaused = false;
     // 使用 Phaser 的场景重启功能
     this.scene.restart();
   }

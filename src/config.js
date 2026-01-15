@@ -107,5 +107,30 @@ export const GameConfig = {
           COOLDOWN: 5000, // 重新生成时间
           COLOR: 0x8B4513 // 棕色
       }
+  },
+
+  // 融合技配方 (Synergy Recipes)
+  SYNERGIES: {
+      SAMADHI_FIRE: {
+          ID: 'samadhi_fire',
+          NAME: 'Samadhi Fire (三昧真火)',
+          REQ: ['fire', 'wood'], // 需要火 + 木
+          DESCRIPTION: 'Fire burns brighter with Wood! Huge explosion radius.',
+          EFFECT: {
+              DAMAGE_MULTIPLIER: 2.0,
+              RADIUS_MULTIPLIER: 2.0,
+              COLOR: 0xFF0000 // 正红
+          }
+      },
+      FROZEN_SWORD: {
+          ID: 'frozen_sword',
+          NAME: 'Frozen Sword (寒冰剑)',
+          REQ: ['metal', 'water'], // 需要金 + 水
+          DESCRIPTION: 'Sword attacks now slow enemies.',
+          EFFECT: {
+              ADD_SLOW: true,
+              COLOR: 0xADD8E6 // 淡蓝
+          }
+      }
   }
 };
