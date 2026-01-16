@@ -72,9 +72,18 @@ export class GameStateManager {
     return this.scene.time.now - this.startTime;
   }
   
+  /**
+   * 触发游戏结束
+   */
+  triggerGameOver() {
+      if (this.isGameOver) return;
+      this.isGameOver = true;
+      console.log('Game Over triggered.');
+  }
+
   handleGameOver() {
-    this.isGameOver = true;
-    console.log('Game Over!');
+    // This method seems redundant or UI related, keeping it for now but delegating trigger logic.
+    this.triggerGameOver();
     
     // 显示游戏结束文本
     const { width, height } = this.scene.scale;

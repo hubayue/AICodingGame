@@ -39,11 +39,37 @@ export class Player {
     
     // 调整大小 (保持宽高比)
     // 原始帧 80x64. 之前缩小到 48px 高度，现在恢复原始大小以解决角色过小的问题
-    const scale = 1.0;
-    this.sprite.setScale(scale);
+    // const scale = 1.0;
+    // this.sprite.setScale(scale);
     
-    // 播放动画
-    this.sprite.play('player_run');
+    // 动画缩放配置 (用于视觉平衡)
+    this.ANIM_SCALES = {
+        'player_run': 0.7,
+        'player_walk': 0.8,    // Walk 原图较高，缩小一点
+        'player_attack': 1.25, // Attack 原图较矮，放大一点
+        'player_dead': 1.0
+    };
+    
+    // 初始动画状态
+    this.playAnimation('player_run');
+    this.isAttacking = false;
+    this.isDead = false;
+    
+    // 初始属性
+    this.moveSpeed = 200;
+    this.hp = 100;
+    this.maxHp = 100;
+    
+    // 技能系统状态
+    this.unlockedSkills = {
+        melee: true, // 初始只有普攻
+        fireball: false, // 需升级解锁
+        orbit: false // 需升级解锁
+    };
+    
+    // 攻击冷却
+    this.lastAttackTime = 0;
+    this.attackCooldown = 500; // ms
     
     // 添加视觉指示器（一个小三角形指向鼠标方向）
     this.directionIndicator = scene.add.triangle(
@@ -78,6 +104,40 @@ export class Player {
   }
   
   /**
+   * 播放动画并应用对应的缩放
+   * @param {string} key - 动画 Key
+   * @param {boolean} ignoreIfPlaying - 如果正在播放则忽略
+   */
+  playAnimation(key, ignoreIfPlaying = false) {
+      if (ignoreIfPlaying && this.sprite.anims.currentAnim && this.sprite.anims.currentAnim.key === key && this.sprite.anims.isPlaying) {
+          return;
+      }
+      
+      this.sprite.play(key, ignoreIfPlaying);
+      
+      // 应用缩放
+      const scale = this.ANIM_SCALES[key] || 1.0;
+      this.sprite.setScale(scale);
+      
+      // 调整 Offset (因为 Scale 变化可能会导致碰撞体偏移，需要重新居中)
+      // Body Size 是固定的 (setCircle(16))
+      // setOffset 是相对于 Sprite 左上角的
+      // Sprite 尺寸 = Frame Size * Scale
+      
+      // 简单起见，这里假设中心对齐
+      // 如果发现位置跳动，需要动态计算 offset
+      const radius = GameConfig.PLAYER.RADIUS;
+      const displayWidth = this.sprite.width; // Frame width
+      const displayHeight = this.sprite.height; // Frame height
+      
+      // setOffset 是基于未缩放的 Frame 坐标系的
+      this.sprite.body.setOffset(
+          (displayWidth - radius * 2) / 2,
+          (displayHeight - radius * 2) / 2
+      );
+  }
+
+  /**
    * 更新方法（每帧调用）
    * @param {number} time - 游戏运行时间（毫秒）
    * @param {object} cursors - 方向键输入对象
@@ -87,6 +147,8 @@ export class Player {
    * @param {Phaser.Input.Keyboard.Key} dashKey - 冲刺按键（可选）
    */
   update(time, cursors, wasd, pointer, projectileManager = null, dashKey = null) {
+    if (this.isDead) return; // 死亡后停止所有更新
+
     // 更新无敌状态
     this.updateInvincibility(time);
     
@@ -101,16 +163,27 @@ export class Player {
         return; // 冲刺期间不能控制移动和射击
     }
     
-    // 处理移动输入
-    this.handleMovement(cursors, wasd);
+    // 如果正在攻击，限制移动（或减速）
+    if (this.isAttacking) {
+        // 攻击时定身
+        this.sprite.body.setVelocity(0, 0);
+    } else {
+        // 处理移动输入
+        this.handleMovement(cursors, wasd);
+    }
+    
+    // 处理攻击 (左键普攻)
+    if (pointer.isDown) {
+        this.attemptAttack(time);
+    }
     
     // 处理朝向鼠标
     this.handleRotation(pointer);
     
-    // 处理自动攻击
-    // if (projectileManager) {
-    //   this.handleAutoAttack(time, pointer, projectileManager);
-    // }
+    // 处理自动攻击 (技能)
+    if (projectileManager && this.unlockedSkills.fireball) {
+      this.handleAutoAttack(time, pointer, projectileManager);
+    }
 
     // Y-Sorting: 深度随 Y 坐标变化
     this.sprite.setDepth(this.sprite.y);
@@ -268,6 +341,68 @@ export class Player {
   }
   
   /**
+   * 尝试发起攻击
+   */
+  attemptAttack(time) {
+      if (time - this.lastAttackTime < this.attackCooldown) return;
+      if (this.isAttacking) return;
+      
+      this.isAttacking = true;
+      this.lastAttackTime = time;
+      
+      // 播放攻击动画
+      // 使用 playAnimation 自动应用 Scale 配置
+      this.playAnimation('player_attack');
+      
+      // 动画结束回调
+      this.sprite.once('animationcomplete', () => {
+          this.isAttacking = false;
+          // 恢复 Run 或 Idle
+          this.playAnimation('player_run', true);
+      });
+      
+      // 触发伤害逻辑 (AOE 或 投射物)
+      this.performMeleeAttack();
+  }
+
+  performMeleeAttack() {
+      // 简单的近战判定
+      if (!this.scene.enemyManager) return;
+      
+      const enemies = this.scene.enemyManager.getEnemies();
+      const range = 120; // 攻击距离
+      const damage = 25; // 基础伤害
+      
+      // 屏幕震动
+      this.scene.cameras.main.shake(50, 0.005);
+      
+      enemies.forEach(enemy => {
+          if (!enemy.active) return;
+          const dist = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, enemy.sprite.x, enemy.sprite.y);
+          if (dist < range) {
+              // 判定方向：必须在角色前方扇形区域? 简单起见，圆形判定
+              // 击退
+              const angle = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y, enemy.sprite.x, enemy.sprite.y);
+              enemy.sprite.body.setVelocity(
+                  Math.cos(angle) * 400,
+                  Math.sin(angle) * 400
+              );
+              
+              const isKilled = enemy.takeDamage(damage);
+              
+              // 飘字
+              if (this.scene.floatingTextManager) {
+                  this.scene.floatingTextManager.showText(enemy.sprite.x, enemy.sprite.y - 20, damage.toString(), '#ffffff');
+              }
+              
+              if (isKilled) {
+                  this.scene.collisionManager.handleEnemyDeath(enemy);
+              }
+          }
+      });
+  }
+
+  /**
    * 处理玩家移动
    * @param {object} cursors - 方向键输入对象
    * @param {object} wasd - WASD 键输入对象
@@ -300,18 +435,13 @@ export class Player {
     }
 
     // 动画控制
-    if (velocityX !== 0 || velocityY !== 0) {
-        if (!this.sprite.anims.isPlaying) {
-            this.sprite.play('player_run');
-        }
-    } else {
-        // 静止时也继续播放动画 (原地踏步)
-        if (!this.sprite.anims.isPlaying) {
-             this.sprite.play('player_run');
-        }
-        // this.sprite.stop();
-        // this.sprite.setFrame(0); // 停在第一帧
-    }
+      if (velocityX !== 0 || velocityY !== 0) {
+          // 移动中播放 Run
+          this.playAnimation('player_run', true);
+      } else {
+          // 静止时也继续播放动画 (原地踏步)
+          this.playAnimation('player_run', true);
+      }
     
     // 应用速度
     this.sprite.body.setVelocity(
@@ -327,7 +457,7 @@ export class Player {
    */
   takeDamage(amount, time) {
     // 如果处于无敌状态，不受伤害
-    if (this.isInvincible) {
+    if (this.isInvincible || this.isDead) {
       return;
     }
     
@@ -335,16 +465,39 @@ export class Player {
     this.health -= amount;
     
     // 确保生命值不低于 0
-    if (this.health < 0) {
+    if (this.health <= 0) {
       this.health = 0;
+      this.die();
+    } else {
+        // 触发无敌时间
+        this.isInvincible = true;
+        this.invincibilityTimer = time + GameConfig.PLAYER.INVINCIBILITY_DURATION;
+        
+        // 实现闪烁效果
+        this.startBlinkEffect(time);
     }
-    
-    // 触发无敌时间
-    this.isInvincible = true;
-    this.invincibilityTimer = time + GameConfig.PLAYER.INVINCIBILITY_DURATION;
-    
-    // 实现闪烁效果
-    this.startBlinkEffect(time);
+  }
+
+  die() {
+      if (this.isDead) return;
+      this.isDead = true;
+      
+      // 停止移动
+      this.sprite.body.setVelocity(0, 0);
+      
+      // 播放死亡动画
+      this.playAnimation('player_dead');
+      
+      // 禁用碰撞
+      this.sprite.body.enable = false;
+      
+      // Game Over 逻辑
+      this.scene.time.delayedCall(2000, () => {
+          // 修复：调用 Scene 的 handleGameOver，而不是不存在的 gameStateManager
+          if (this.scene.handleGameOver) {
+              this.scene.handleGameOver();
+          }
+      });
   }
   
   /**
@@ -375,14 +528,6 @@ export class Player {
     if (this.isInvincible && time >= this.invincibilityTimer) {
       this.isInvincible = false;
     }
-  }
-  
-  /**
-   * 检查玩家是否死亡
-   * @returns {boolean} 是否死亡
-   */
-  isDead() {
-    return this.health <= 0;
   }
   
   /**

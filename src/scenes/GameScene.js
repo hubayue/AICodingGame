@@ -30,10 +30,17 @@ export class GameScene extends Phaser.Scene {
   preload() {
     // 加载图片素材
     // this.load.image('player', 'assets/images/player.png');
-    this.load.spritesheet('player_anim', 'assets/images/player_anim.png', {
-        frameWidth: 80,
-        frameHeight: 64
-    });
+    // this.load.spritesheet('player_anim', 'assets/images/player_anim.png', { frameWidth: 80, frameHeight: 64 });
+    
+    // 加载新玩家序列帧
+    // Attack: 5 cols * 4 rows (20 frames) -> 128x83
+    this.load.spritesheet('player_attack', 'assets/images/player_attack.png', { frameWidth: 128, frameHeight: 83 });
+    // Dead: 7 cols * 5 rows (35 frames) -> 128x99
+    this.load.spritesheet('player_dead', 'assets/images/player_dead.png', { frameWidth: 128, frameHeight: 99 });
+    // Run: 5 cols * 3 rows (15 frames) -> 128x104
+    this.load.spritesheet('player_run', 'assets/images/player_run.png', { frameWidth: 128, frameHeight: 104 });
+    // Walk: 6 cols * 4 rows (24 frames) -> 128x134
+    this.load.spritesheet('player_walk', 'assets/images/player_walk.png', { frameWidth: 128, frameHeight: 134 });
     
     // 加载出生特效 (假设 10x3 grid, 2000x1713 -> 200x571)
     this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
@@ -52,13 +59,42 @@ export class GameScene extends Phaser.Scene {
    * 初始化所有管理器和实体
    */
   create() {
-    // 创建动画
-    this.anims.create({
-        key: 'player_run',
-        frames: this.anims.generateFrameNumbers('player_anim', { start: 0, end: 5 }),
-        frameRate: 12,
-        repeat: -1
-    });
+    // 创建玩家动画
+    if (!this.anims.exists('player_run')) {
+        this.anims.create({
+            key: 'player_run',
+            frames: this.anims.generateFrameNumbers('player_run', { start: 0, end: 14 }), // 5x3=15
+            frameRate: 15,
+            repeat: -1
+        });
+    }
+    
+    if (!this.anims.exists('player_walk')) {
+        this.anims.create({
+            key: 'player_walk',
+            frames: this.anims.generateFrameNumbers('player_walk', { start: 0, end: 23 }), // 6x4=24
+            frameRate: 15,
+            repeat: -1
+        });
+    }
+    
+    if (!this.anims.exists('player_attack')) {
+        this.anims.create({
+            key: 'player_attack',
+            frames: this.anims.generateFrameNumbers('player_attack', { start: 0, end: 19 }), // 5x4=20
+            frameRate: 20,
+            repeat: 0
+        });
+    }
+    
+    if (!this.anims.exists('player_dead')) {
+        this.anims.create({
+            key: 'player_dead',
+            frames: this.anims.generateFrameNumbers('player_dead', { start: 0, end: 34 }), // 7x5=35
+            frameRate: 15,
+            repeat: 0
+        });
+    }
 
     // 创建出生特效动画
     this.anims.create({
@@ -92,9 +128,9 @@ export class GameScene extends Phaser.Scene {
     this.skillManager = new SkillManager(this, this.player, this.projectileManager);
     this.floatingTextManager = new FloatingTextManager(this);
     
-    // 默认学习 飞剑 和 火球 (测试用)
-    this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
-    this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
+    // 默认学习 飞剑 和 火球 (测试用) -> 移除，改为初始不学习，通过升级获取
+    // this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
+    // this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
 
     this.collisionManager = new CollisionManager(
       this,
@@ -228,11 +264,11 @@ export class GameScene extends Phaser.Scene {
       this.dashKey
     );
     
-    // 检查玩家是否死亡
-    if (this.player.isDead()) {
-      this.handleGameOver();
-      return;
-    }
+    // 检查玩家是否死亡 (移除此处立即调用，改为 Player.js 延时调用，以播放死亡动画)
+    // if (this.player.isDead) {
+    //   this.handleGameOver();
+    //   return;
+    // }
     
     // 更新敌人
     this.enemyManager.update(
