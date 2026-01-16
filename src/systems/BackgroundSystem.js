@@ -21,7 +21,7 @@ export class BackgroundSystem {
     )
     .setOrigin(0, 0)
     .setScrollFactor(0)
-    .setDepth(-100); // Ensure it's behind everything
+    .setDepth(-2000000); // Ensure it's behind everything
   }
 
   // createGridTexture() {

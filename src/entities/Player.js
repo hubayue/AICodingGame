@@ -38,8 +38,8 @@ export class Player {
     this.sprite = scene.physics.add.sprite(x, y, 'player_anim');
     
     // 调整大小 (保持宽高比)
-    // 原始帧 80x64. 让高度对应 48px (1.5倍碰撞体大小)
-    const scale = 48 / 64;
+    // 原始帧 80x64. 之前缩小到 48px 高度，现在恢复原始大小以解决角色过小的问题
+    const scale = 1.0;
     this.sprite.setScale(scale);
     
     // 播放动画
@@ -115,7 +115,8 @@ export class Player {
     // Y-Sorting: 深度随 Y 坐标变化
     this.sprite.setDepth(this.sprite.y);
     if (this.directionIndicator) {
-        this.directionIndicator.setDepth(this.sprite.y + 1);
+        // 指示器放在角色脚下，深度比角色低一点，避免遮挡
+        this.directionIndicator.setDepth(this.sprite.y - 1);
     }
   }
 
@@ -254,8 +255,9 @@ export class Player {
     // 旋转方向指示器
     this.directionIndicator.setRotation(angle + Math.PI / 2); // +90度因为三角形默认朝上
     
-    // 更新指示器位置（跟随玩家）
-    this.directionIndicator.setPosition(this.sprite.x, this.sprite.y);
+    // 更新指示器位置（放在角色脚下）
+    // 角色高度约 64，中心在 (x,y)，脚下大约是 y + 25
+    this.directionIndicator.setPosition(this.sprite.x, this.sprite.y + 25);
 
     // 翻转精灵 (假定精灵默认朝右)
     if (pointer.worldX < this.sprite.x) {
