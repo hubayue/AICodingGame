@@ -5,9 +5,15 @@ from PIL import Image
 from tqdm import tqdm
 import io
 
-def process_images(input_dir, output_dir):
+def process_images(input_dir, output_dir, overwrite=False, progress_callback=None):
     """
     Remove background from images in input_dir and save to output_dir.
+    
+    Args:
+        input_dir: Source directory
+        output_dir: Destination directory
+        overwrite: Whether to overwrite existing files
+        progress_callback: Optional function(current, total, filename) to report progress
     """
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
@@ -17,21 +23,49 @@ def process_images(input_dir, output_dir):
     files = [f for f in os.listdir(input_dir) if os.path.splitext(f)[1].lower() in valid_extensions]
     
     if not files:
+        if progress_callback:
+            progress_callback(0, 0, "No files found")
         print(f"No image files found in {input_dir}")
         return
 
-    print(f"Found {len(files)} images. Processing...")
+    # Filter out files that already exist in output_dir unless overwrite is True
+    files_to_process = []
+    skipped_count = 0
+    
+    for f in files:
+        output_name = os.path.splitext(f)[0] + '.png'
+        output_path = os.path.join(output_dir, output_name)
+        
+        if os.path.exists(output_path) and not overwrite:
+            skipped_count += 1
+        else:
+            files_to_process.append(f)
+
+    if skipped_count > 0:
+        print(f"Skipping {skipped_count} files that already exist.")
+
+    if not files_to_process:
+        if progress_callback:
+            progress_callback(len(files), len(files), "Done")
+        print("No new files to process.")
+        return
+
+    print(f"Found {len(files_to_process)} new images to process...")
     
     # Create a session to reuse the model (much faster for batch processing)
     session = new_session()
+    total_files = len(files_to_process)
 
-    for filename in tqdm(files, desc="Removing backgrounds"):
+    for i, filename in enumerate(tqdm(files_to_process, desc="Removing backgrounds")):
+        if progress_callback:
+            progress_callback(i, total_files, f"Processing {filename}...")
+
         input_path = os.path.join(input_dir, filename)
         output_path = os.path.join(output_dir, os.path.splitext(filename)[0] + '.png')
 
         try:
-            with open(input_path, 'rb') as i:
-                input_data = i.read()
+            with open(input_path, 'rb') as f:
+                input_data = f.read()
                 output_data = remove(input_data, session=session)
                 
                 # Verify if the output is valid
@@ -43,6 +77,9 @@ def process_images(input_dir, output_dir):
                     
         except Exception as e:
             print(f"Error processing {filename}: {e}")
+            
+    if progress_callback:
+        progress_callback(total_files, total_files, "Done!")
 
     print(f"Done! Processed images saved to {output_dir}")
 
