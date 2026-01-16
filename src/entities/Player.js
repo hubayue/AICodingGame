@@ -305,7 +305,11 @@ export class Player {
             this.sprite.play('player_run');
         }
     } else {
-        this.sprite.stop();
+        // 静止时也继续播放动画 (原地踏步)
+        if (!this.sprite.anims.isPlaying) {
+             this.sprite.play('player_run');
+        }
+        // this.sprite.stop();
         // this.sprite.setFrame(0); // 停在第一帧
     }
     

@@ -186,7 +186,23 @@ export class GameScene extends Phaser.Scene {
 
   update(time, delta) {
     // 如果游戏结束，停止更新
-    if (this.gameState.isGameOver || this.isPaused) {
+    if (this.gameState.isGameOver) {
+        // 游戏结束逻辑 (TODO: 应该在 GameOverUI 中处理)
+        // 简单起见，按 R 重启
+        // if (this.input.keyboard.checkDown(this.input.keyboard.addKey('R'), 1000)) {
+        //     this.scene.restart();
+        // }
+        
+        // 3秒后返回主菜单
+        // if (!this.returnTimer) {
+        //     this.returnTimer = this.time.delayedCall(3000, () => {
+        //         this.scene.start('MainMenuScene');
+        //     });
+        // }
+        return;
+    }
+    
+    if (this.isPaused) {
       return;
     }
     

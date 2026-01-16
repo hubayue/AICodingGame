@@ -5,6 +5,7 @@
 
 import { GameConfig } from './config.js';
 import { GameScene } from './scenes/GameScene.js';
+import { MainMenuScene } from './scenes/MainMenuScene.js';
 
 // Phaser 游戏配置
 const config = {
@@ -20,7 +21,8 @@ const config = {
       gravity: { y: 0 }  // 顶视角游戏，无重力
     }
   },
-  scene: [GameScene]  // 注册主游戏场景
+  // 场景列表：先加载 MainMenuScene
+  scene: [MainMenuScene, GameScene]
 };
 
 // 创建 Phaser 游戏实例

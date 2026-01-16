@@ -4,6 +4,7 @@
  */
 
 import { GameConfig } from '../config.js';
+import { realmManager } from './RealmManager.js';
 
 export class CollisionManager {
   /**
@@ -106,20 +107,23 @@ export class CollisionManager {
     const config = projectile.config;
 
     // 对敌人造成伤害
-    const isKilled = enemy.takeDamage(projectile.damage);
+    // 应用境界伤害加成
+    const realmMultiplier = realmManager.getDamageMultiplier();
+    const finalDamage = Math.floor(projectile.damage * realmMultiplier);
+    const isKilled = enemy.takeDamage(finalDamage);
     
     // 伤害飘字
     if (this.floatingTextManager) {
         // 模拟暴击 (20% 几率)
         const isCrit = Math.random() < 0.2;
-        const finalDamage = isCrit ? Math.floor(projectile.damage * 1.5) : projectile.damage;
+        const displayDamage = isCrit ? Math.floor(finalDamage * 1.5) : finalDamage;
         const color = isCrit ? '#ff0000' : '#ffffff';
         const size = isCrit ? 30 : 20;
         
         this.floatingTextManager.showText(
             enemy.sprite.x, 
             enemy.sprite.y - 20, 
-            finalDamage.toString(), 
+            displayDamage.toString(), 
             color,
             size
         );
@@ -142,6 +146,11 @@ export class CollisionManager {
       // 生成经验球
       if (this.dropManager) {
           this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
+          
+          // 掉落灵石 (5% 几率)
+          if (Math.random() < 0.05) {
+              this.dropManager.spawnSpiritStone(enemy.sprite.x, enemy.sprite.y, 10); // 每次掉落10灵石
+          }
       }
 
       this.enemyManager.removeEnemy(enemy);
@@ -210,9 +219,25 @@ export class CollisionManager {
           // 使用物理重叠或者距离
           if (this.scene.physics.overlap(this.player.sprite, drop.sprite)) {
               drop.collect();
-              // 增加经验值
-              if (this.gameStateManager) {
-                  this.gameStateManager.addExp(drop.value);
+              
+              // 处理不同类型的掉落物
+              if (drop.constructor.name === 'ExpOrb') {
+                  if (this.gameStateManager) {
+                      this.gameStateManager.addExp(drop.value);
+                  }
+              } else if (drop.constructor.name === 'SpiritStone') {
+                  // 收集灵石，直接存入全局管理器
+                  realmManager.addSpiritStones(drop.value);
+                  // 可以加一个飘字提示 "+10 灵石"
+                  if (this.floatingTextManager) {
+                      this.floatingTextManager.showText(
+                          this.player.sprite.x, 
+                          this.player.sprite.y - 40, 
+                          `+${drop.value} 灵石`, 
+                          '#FFD700', 
+                          16
+                      );
+                  }
               }
           }
       }

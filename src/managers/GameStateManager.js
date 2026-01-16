@@ -72,11 +72,26 @@ export class GameStateManager {
     return this.scene.time.now - this.startTime;
   }
   
-  /**
-   * 触发游戏结束
-   */
-  triggerGameOver() {
+  handleGameOver() {
     this.isGameOver = true;
+    console.log('Game Over!');
+    
+    // 显示游戏结束文本
+    const { width, height } = this.scene.scale;
+    this.scene.add.text(width / 2, height / 2, 'GAME OVER', {
+      fontSize: '64px',
+      fill: '#ff0000'
+    }).setOrigin(0.5).setDepth(1000);
+
+    this.scene.add.text(width / 2, height / 2 + 60, 'Click to Return', {
+        fontSize: '32px',
+        fill: '#ffffff'
+    }).setOrigin(0.5).setDepth(1000);
+    
+    // 点击返回主菜单
+    this.scene.input.once('pointerdown', () => {
+        this.scene.scene.start('MainMenuScene');
+    });
   }
   
   /**

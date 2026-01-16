@@ -4,9 +4,9 @@
  */
 
 export const GameConfig = {
-  // 画布配置
-  CANVAS_WIDTH: 800,
-  CANVAS_HEIGHT: 600,
+  // 画布配置 (16:9)
+  CANVAS_WIDTH: 1280,
+  CANVAS_HEIGHT: 720,
   
   // 玩家配置
   PLAYER: {

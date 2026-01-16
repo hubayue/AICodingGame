@@ -1,4 +1,5 @@
 import { ExpOrb } from '../entities/ExpOrb.js';
+import { SpiritStone } from '../entities/SpiritStone.js';
 
 export class DropManager {
     constructor(scene) {
@@ -10,6 +11,12 @@ export class DropManager {
         const orb = new ExpOrb(this.scene, x, y, value);
         this.drops.push(orb);
         return orb;
+    }
+
+    spawnSpiritStone(x, y, value) {
+        const stone = new SpiritStone(this.scene, x, y, value);
+        this.drops.push(stone);
+        return stone;
     }
 
     update(playerX, playerY) {
