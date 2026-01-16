@@ -34,6 +34,12 @@ export class GameScene extends Phaser.Scene {
         frameWidth: 80,
         frameHeight: 64
     });
+    
+    // 加载出生特效 (假设 10x3 grid, 2000x1713 -> 200x571)
+    this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
+        frameWidth: 200,
+        frameHeight: 571
+    });
 
     this.load.image('enemy', 'assets/images/enemy.png');
     this.load.image('background', 'assets/images/background.png');
@@ -52,6 +58,15 @@ export class GameScene extends Phaser.Scene {
         frames: this.anims.generateFrameNumbers('player_anim', { start: 0, end: 5 }),
         frameRate: 12,
         repeat: -1
+    });
+
+    // 创建出生特效动画
+    this.anims.create({
+        key: 'spawn_anim',
+        frames: this.anims.generateFrameNumbers('spawn_effect', { start: 0, end: 29 }), // 10x3 = 30 frames
+        frameRate: 20,
+        repeat: 0, // 播放一次
+        hideOnComplete: true
     });
 
     // 初始化游戏状态
@@ -104,6 +119,9 @@ export class GameScene extends Phaser.Scene {
     
     // 设置冲刺键
     this.dashKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+
+    // 播放出生动画
+    this.playSpawnSequence();
   }
   
   /**
@@ -111,12 +129,76 @@ export class GameScene extends Phaser.Scene {
    * @param {number} time - 游戏运行时间（毫秒）
    * @param {number} delta - 距离上一帧的时间差（毫秒）
    */
+  /**
+   * 播放出生动画序列
+   */
+  playSpawnSequence() {
+      // 1. 隐藏玩家
+      this.player.sprite.setVisible(false);
+      if (this.player.directionIndicator) {
+          this.player.directionIndicator.setVisible(false);
+      }
+      
+      // 暂停玩家控制 (简单起见，这里假设 update 中会检查 paused，但我们只希望玩家不能动，游戏逻辑可能还要跑? 
+      // 或者我们可以暂时 disable player update)
+      // 实际上我们可以简单地设一个 flag
+      this.isSpawning = true;
+
+      // 2. 创建特效 Sprite
+      // 特效稍微向上偏移一点，因为光柱通常底部在脚下
+      // 假设 frameHeight 571, 锚点 0.5, 0.9 (底部中心)
+      // 玩家脚底坐标: this.player.sprite.y + (playerHeight/2)
+      // 我们的 Player Sprite 大约 48px 高。
+      
+      const spawnSprite = this.add.sprite(
+          this.player.sprite.x, 
+          this.player.sprite.y + 20, // 稍微向下一点，让光柱笼罩全身
+          'spawn_effect'
+      );
+      spawnSprite.setOrigin(0.5, 0.9); // 锚点设在底部附近
+      spawnSprite.setDepth(this.player.sprite.y + 100); // 确保在最上层
+      spawnSprite.play('spawn_anim');
+
+      // 3. 监听动画帧更新，在中间帧显示玩家
+      spawnSprite.on('animationupdate', (anim, frame) => {
+          // 30帧动画，在第15帧时显示玩家
+          if (frame.index === 15) {
+              this.player.sprite.setVisible(true);
+              if (this.player.directionIndicator) {
+                  this.player.directionIndicator.setVisible(true);
+              }
+              // 此时玩家已出现，但仍不能控制，直到动画完全结束
+          }
+      });
+
+      // 4. 监听动画结束
+      spawnSprite.on('animationcomplete', () => {
+          // 确保玩家一定显示 (防止帧更新跳过)
+          this.player.sprite.setVisible(true);
+          if (this.player.directionIndicator) {
+              this.player.directionIndicator.setVisible(true);
+          }
+          
+          this.isSpawning = false;
+          spawnSprite.destroy();
+      });
+  }
+
   update(time, delta) {
     // 如果游戏结束，停止更新
     if (this.gameState.isGameOver || this.isPaused) {
       return;
     }
     
+    // 出生动画期间，不更新玩家逻辑，但可以更新背景和 idle 动画?
+    // 简单起见，spawn 期间也暂停大部分逻辑，或者允许背景动
+    if (this.isSpawning) {
+         // 只更新背景和特效? 
+         // 暂时允许背景更新，但不允许 input
+         this.backgroundSystem.update();
+         return; 
+    }
+
     // 更新背景（无限滚动）
     this.backgroundSystem.update();
 
