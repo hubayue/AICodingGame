@@ -48,10 +48,16 @@ export class GameScene extends Phaser.Scene {
         frameHeight: 571
     });
 
-    this.load.image('enemy', 'assets/images/enemy.png');
     this.load.image('background', 'assets/images/background.png');
     this.load.image('proj_metal', 'assets/images/proj_metal.png');
     this.load.image('proj_fire', 'assets/images/proj_fire.png');
+
+    // 加载敌人新动画
+    // Run: 4 cols * 3 rows (12 frames) -> 800x516 (Total 3200x1548)
+    // 经分析确认：图片高度 1548，正好是 3 行 (1548/3 = 516)。
+    this.load.spritesheet('enemy_run', 'assets/images/run.png', { frameWidth: 800, frameHeight: 516 });
+    // Die: 5 cols * 5 rows (25 frames) -> 800x470 (Total 4000x2350)
+    this.load.spritesheet('enemy_die', 'assets/images/die.png', { frameWidth: 800, frameHeight: 470 });
   }
 
   /**
@@ -104,6 +110,25 @@ export class GameScene extends Phaser.Scene {
         repeat: 0, // 播放一次
         hideOnComplete: true
     });
+
+    // 创建敌人动画
+    if (!this.anims.exists('enemy_run')) {
+        this.anims.create({
+            key: 'enemy_run',
+            frames: this.anims.generateFrameNumbers('enemy_run', { start: 0, end: 11 }), // 4x3=12 frames
+            frameRate: 15,
+            repeat: -1
+        });
+    }
+
+    if (!this.anims.exists('enemy_die')) {
+        this.anims.create({
+            key: 'enemy_die',
+            frames: this.anims.generateFrameNumbers('enemy_die', { start: 0, end: 24 }), // 5x5=25 frames
+            frameRate: 15,
+            repeat: 0
+        });
+    }
 
     // 初始化游戏状态
     this.gameState = new GameStateManager(this);

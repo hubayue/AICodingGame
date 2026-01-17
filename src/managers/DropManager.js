@@ -8,12 +8,14 @@ export class DropManager {
     }
 
     spawnExpOrb(x, y, value) {
+        console.log(`[DropManager] Spawning ExpOrb at (${x}, ${y})`);
         const orb = new ExpOrb(this.scene, x, y, value);
         this.drops.push(orb);
         return orb;
     }
 
     spawnSpiritStone(x, y, value) {
+        console.log(`[DropManager] Spawning SpiritStone at (${x}, ${y})`);
         const stone = new SpiritStone(this.scene, x, y, value);
         this.drops.push(stone);
         return stone;
@@ -31,8 +33,8 @@ export class DropManager {
             }
 
             // Magnet logic
-            // Default magnet range 150, speed 500
-            drop.update(playerX, playerY, 150, 500);
+            // Default magnet range 200 (increased from 150), speed 600
+            drop.update(playerX, playerY, 200, 600);
         }
     }
 

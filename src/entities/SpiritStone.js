@@ -30,6 +30,9 @@ export class SpiritStone {
         // 启用物理
         scene.physics.add.existing(this.sprite);
         this.sprite.body.setCircle(8); // 设置碰撞半径
+        
+        // 确保深度正确 (防止被怪物尸体遮挡)
+        this.sprite.setDepth(y + 10);
     }
 
     /**

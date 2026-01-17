@@ -101,18 +101,23 @@ export class CollisionManager {
    * @param {Enemy} enemy 
    */
   handleEnemyDeath(enemy) {
+      console.log(`[CollisionManager] Enemy died at (${enemy.sprite.x}, ${enemy.sprite.y})`);
       if (this.gameStateManager) {
           this.gameStateManager.addKill();
       }
       
       // 生成经验球
       if (this.dropManager) {
+          console.log('[CollisionManager] Spawning drops...');
           this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
           
-          // 掉落灵石 (5% 几率)
-          if (Math.random() < 0.05) {
+          // 掉落灵石 (5% 几率) -> 为了测试，暂时提高几率到 50%
+          if (Math.random() < 0.5) {
+              console.log('[CollisionManager] Spawning Spirit Stone!');
               this.dropManager.spawnSpiritStone(enemy.sprite.x, enemy.sprite.y, 10);
           }
+      } else {
+          console.error('[CollisionManager] DropManager is missing!');
       }
 
       this.enemyManager.removeEnemy(enemy);

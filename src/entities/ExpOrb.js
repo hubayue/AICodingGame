@@ -22,6 +22,9 @@ export class ExpOrb {
         // 经验球不需要碰撞反弹，只需要重叠检测
         this.sprite.body.setCircle(4);
         
+        // 确保深度正确 (防止被怪物尸体遮挡)
+        this.sprite.setDepth(y + 10);
+        
         // 简单的呼吸动画效果 (Tween)
         this.tween = scene.tweens.add({
             targets: this.sprite,

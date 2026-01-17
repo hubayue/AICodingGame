@@ -35,12 +35,28 @@ export class Enemy {
     
     // 创建精灵
     // this.sprite = scene.add.circle(x, y, GameConfig.ENEMY.RADIUS, GameConfig.ENEMY.COLOR);
-    this.sprite = scene.physics.add.sprite(x, y, 'enemy');
-    this.sprite.setDisplaySize(GameConfig.ENEMY.RADIUS * 2, GameConfig.ENEMY.RADIUS * 2);
+    this.sprite = scene.physics.add.sprite(x, y, 'enemy_run');
+    
+    // 调整大小 (原图很大 800x516)
+    // 目标高度大约 60 像素
+    const targetHeight = 60;
+    const scale = targetHeight / this.sprite.height;
+    this.sprite.setScale(scale);
+    
+    // 设置锚点为底部中心，确保不同动画切换时脚底对齐
+    this.sprite.setOrigin(0.5, 1);
+    
+    // 播放跑步动画
+    this.sprite.play('enemy_run');
     
     // scene.physics.add.existing(this.sprite);
-    // this.sprite.body.setCircle(GameConfig.ENEMY.RADIUS);
-    this.sprite.body.setCircle(this.sprite.width / 2);
+    // 设定碰撞半径 (保持 GameConfig 的数值，反向计算需要的 unscaled radius)
+    const unscaledRadius = GameConfig.ENEMY.RADIUS / scale;
+    // 碰撞体底部对齐
+    const offsetX = (this.sprite.width - unscaledRadius * 2) / 2;
+    const offsetY = this.sprite.height - unscaledRadius * 2;
+    
+    this.sprite.body.setCircle(unscaledRadius, offsetX, offsetY);
   }
   
   /**
@@ -57,6 +73,9 @@ export class Enemy {
    * @param {number} time - 当前游戏时间
    */
   update(playerX, playerY, time) {
+    // 如果死亡或未激活，不更新
+    if (this.health <= 0 || !this.active) return;
+
     // 如果正在被击退，检查击退是否结束
     if (this.isBeingKnockedBack) {
       if (time >= this.knockbackEndTime) {
@@ -80,9 +99,21 @@ export class Enemy {
       Math.cos(angle) * GameConfig.ENEMY.SPEED,
       Math.sin(angle) * GameConfig.ENEMY.SPEED
     );
+    
+    // 面向处理
+    if (this.sprite.body.velocity.x > 0) {
+        this.sprite.setFlipX(false); // 向右移动，不翻转 (原图朝右)
+    } else if (this.sprite.body.velocity.x < 0) {
+        this.sprite.setFlipX(true); // 向左移动，翻转 (原图朝右)
+    }
 
     // Y-Sorting
     this.sprite.setDepth(this.sprite.y);
+
+    // 确保跑步动画循环播放 (防止被其他状态打断后未恢复)
+    if (!this.isBeingKnockedBack && this.health > 0) {
+        this.sprite.play('enemy_run', true);
+    }
   }
   
   /**
@@ -91,6 +122,9 @@ export class Enemy {
    * @returns {boolean} 是否被击杀
    */
   takeDamage(amount) {
+    // 如果已经死亡，不再受到伤害
+    if (this.health <= 0) return false;
+
     this.health -= amount;
     
     // 受击闪白效果
@@ -104,10 +138,29 @@ export class Enemy {
     });
 
     if (this.health <= 0) {
-      this.destroy();
+      this.playDeathAnimation();
       return true; // 返回是否被击杀
     }
     return false;
+  }
+  
+  /**
+   * 播放死亡动画并销毁
+   */
+  playDeathAnimation() {
+      // 停止移动和碰撞
+      if (this.sprite.body) {
+          this.sprite.body.stop();
+          this.sprite.body.checkCollision.none = true;
+      }
+      
+      // 播放死亡动画
+      this.sprite.play('enemy_die');
+      
+      // 动画结束时销毁
+      this.sprite.once('animationcomplete', () => {
+          this.destroy();
+      });
   }
   
   /**
@@ -143,17 +196,11 @@ export class Enemy {
   
   /**
    * 销毁敌人
-   * 播放淡出动画后销毁精灵
    */
   destroy() {
-    // 播放淡出动画
-    this.scene.tweens.add({
-      targets: this.sprite,
-      alpha: 0,
-      duration: GameConfig.VISUAL.FADE_OUT_DURATION,
-      onComplete: () => {
+    if (this.sprite) {
         this.sprite.destroy();
-      }
-    });
+        this.sprite = null;
+    }
   }
 }
