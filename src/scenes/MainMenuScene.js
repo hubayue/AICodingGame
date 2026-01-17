@@ -73,9 +73,15 @@ export class MainMenuScene extends Phaser.Scene {
             btnBreak.on('pointerdown', () => {
                 const result = realmManager.attemptBreakthrough();
                 if (result.success) {
-                    this.scene.restart();
+                    // 播放成功特效或弹窗
+                    this.showBreakthroughSuccess(result.message);
+                    // 延迟重启场景以显示更新后的状态 (延长到 4000ms)
+                    this.time.delayedCall(3000, () => {
+                        this.scene.restart();
+                    });
                 } else {
-                    alert(result.message);
+                    // 显示失败/不足提示
+                    this.showToast(result.message, '#ff4444');
                 }
             });
             
@@ -121,8 +127,84 @@ export class MainMenuScene extends Phaser.Scene {
         // 隐藏境界和灵石文本 (需求：不需要在主页展示)
         // this.add.text(...) 
         // this.stonesText = ...
+
+        // --- Demo Cheat ---
+        // Press 'C' to add 10000 Spirit Stones
+        this.input.keyboard.on('keydown-C', () => {
+            realmManager.addSpiritStones(10000);
+            this.showToast("Cheat Activated: +10,000 Spirit Stones", '#00ff00');
+            // Refresh button state immediately
+            this.scene.restart();
+        });
+
+        // Press 'D' to Clear Save (Delete)
+        this.input.keyboard.on('keydown-D', () => {
+            if (window.clearSave) {
+                this.showToast("Clearing Save Data...", '#ff0000');
+                this.time.delayedCall(500, () => {
+                    window.clearSave();
+                });
+            }
+        });
     }
 
     // 移除了 createImageButton 方法，因为现在直接用 Image 即可
 
+    showBreakthroughSuccess(message) {
+        // 创建半透明遮罩
+        const overlay = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000, 0.7)
+            .setOrigin(0, 0)
+            .setDepth(100);
+
+        // 显示金色大字
+        const text = this.add.text(this.scale.width / 2, this.scale.height / 2, message, {
+            fontSize: '48px',
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            color: '#FFD700',
+            stroke: '#ffffff',
+            strokeThickness: 2,
+            align: 'center'
+        }).setOrigin(0.5).setDepth(101).setScale(0);
+
+        // 动画效果
+        this.tweens.add({
+            targets: text,
+            scale: 1.5,
+            duration: 500,
+            ease: 'Back.out',
+            onComplete: () => {
+                this.tweens.add({
+                    targets: text,
+                    scale: 1.2,
+                    duration: 1000,
+                    yoyo: true,
+                    repeat: -1
+                });
+            }
+        });
+        
+        // 粒子特效 (简单的金光)
+        // ...
+    }
+
+    showToast(message, color = '#ffffff') {
+        const text = this.add.text(this.scale.width / 2, this.scale.height - 100, message, {
+            fontSize: '24px',
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            color: color,
+            stroke: '#000000',
+            strokeThickness: 2,
+            backgroundColor: '#00000088',
+            padding: { x: 20, y: 10 }
+        }).setOrigin(0.5).setDepth(200);
+
+        // 向上漂浮并消失
+        this.tweens.add({
+            targets: text,
+            y: text.y - 50,
+            alpha: 0,
+            duration: 2000,
+            onComplete: () => text.destroy()
+        });
+    }
 }

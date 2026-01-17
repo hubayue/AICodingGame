@@ -150,13 +150,7 @@ export class SkillManager {
                 this.fireFireball(config, pointer);
                 break;
             case GameConfig.SKILLS.WOOD.ID:
-                this.firePoisonVine(config, pointer);
-                break;
-            case GameConfig.SKILLS.WATER.ID:
-                this.fireIceShard(config, pointer);
-                break;
-            case GameConfig.SKILLS.EARTH.ID:
-                this.activateRockShield(config);
+                this.firePoisonDart(config, pointer);
                 break;
         }
 
@@ -168,14 +162,7 @@ export class SkillManager {
         // Similar to basic attack but with pierce and specific visual
         let finalConfig = { ...config };
         
-        // Apply Frozen Sword Synergy
-        if (this.synergies.has(GameConfig.SYNERGIES.FROZEN_SWORD.ID)) {
-            const effect = GameConfig.SYNERGIES.FROZEN_SWORD.EFFECT;
-            finalConfig.COLOR = effect.COLOR;
-            // The slowing effect logic needs to be handled in CollisionManager
-            // We can add a flag to the config
-            finalConfig.IS_FROZEN = true; 
-        }
+        // Removed Frozen Sword Synergy logic as it's no longer in config
 
         this.projectileManager.createProjectile(
             this.player.sprite.x,
@@ -196,6 +183,9 @@ export class SkillManager {
             finalConfig.DAMAGE = Math.floor(config.DAMAGE * effect.DAMAGE_MULTIPLIER);
             finalConfig.EXPLOSION_RADIUS = Math.floor(config.EXPLOSION_RADIUS * effect.RADIUS_MULTIPLIER);
             finalConfig.COLOR = effect.COLOR;
+            // Add shake params
+            finalConfig.SHAKE_INTENSITY = effect.SHAKE_INTENSITY;
+            finalConfig.SHAKE_DURATION = effect.SHAKE_DURATION;
         }
 
         this.projectileManager.createProjectile(
@@ -216,67 +206,5 @@ export class SkillManager {
             pointer.worldY,
             config
         );
-    }
-
-    createIceSurface(config, pointer) {
-        // Ice Surface: Stationary DOT area at target location
-        const surface = this.projectileManager.createProjectile(
-            pointer.worldX,
-            pointer.worldY,
-            pointer.worldX, // Target doesn't matter for stationary
-            pointer.worldY,
-            config
-        );
-        
-        // Ensure it's stationary and has duration (handled by Projectile update now)
-    }
-
-    activateRockShield(config) {
-        // 岩盾：环绕玩家旋转的护盾
-        // 这可能需要特殊的 Projectile 行为，或者在 SkillManager 中单独管理
-        // 简单实现：创建几个围绕玩家旋转的 Projectile
-        
-        const count = 3; // 3个岩石
-        const angleStep = (Math.PI * 2) / count;
-        
-        for (let i = 0; i < count; i++) {
-            const angle = i * angleStep;
-            const offsetX = Math.cos(angle) * config.RADIUS;
-            const offsetY = Math.sin(angle) * config.RADIUS;
-            
-            const rock = this.projectileManager.createProjectile(
-                this.player.sprite.x + offsetX,
-                this.player.sprite.y + offsetY,
-                this.player.sprite.x + offsetX, // Target doesn't matter much here
-                this.player.sprite.y + offsetY,
-                { ...config, SPEED: 0 }
-            );
-
-            // 给岩石添加自定义的更新逻辑（环绕）
-            rock.customUpdate = (time) => {
-                if (rock.isDestroyed || !this.player.sprite.active) return;
-                
-                // 计算新的角度
-                const currentAngle = (time * config.ROTATION_SPEED) + (i * angleStep);
-                const newX = this.player.sprite.x + Math.cos(currentAngle) * config.RADIUS;
-                const newY = this.player.sprite.y + Math.sin(currentAngle) * config.RADIUS;
-                
-                rock.sprite.setPosition(newX, newY);
-            };
-
-            // 持续时间结束后销毁（或者岩盾是永久的直到破碎？）
-            // Config 中有 COOLDOWN，假设是持续一段时间后消失，然后冷却
-            // 或者它是被动的？这里假设它持续存在直到碰撞次数耗尽（类似 pierce）
-            // 为了简化，让它持续存在，COOLDOWN 用于重新生成
-            
-            // 这里我们设置一个较长的持续时间，或者直到碰撞
-            // 简单起见，让它持续 COOLDOWN 的时间
-             this.scene.time.delayedCall(config.COOLDOWN - 500, () => { // 稍微提前一点销毁
-                if (!rock.isDestroyed) {
-                    rock.destroy();
-                    this.projectileManager.removeProjectile(rock);
-                }
-            });
-        }
     }
 }

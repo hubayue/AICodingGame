@@ -43,6 +43,10 @@ export class Projectile {
         if (config.SCALE) {
             this.sprite.setScale(config.SCALE);
         }
+        
+        // Ensure visibility and tint
+        this.sprite.setAlpha(1); // Ensure fully opaque
+        this.sprite.clearTint(); // Clear any previous tints that might darken it
 
         // Rotate towards velocity
         if (velocityX !== 0 || velocityY !== 0) {
@@ -129,6 +133,17 @@ export class Projectile {
     // 只有非静止的弹幕才检查飞出屏幕
     if ((!this.config || !this.config.IS_STATIONARY) && this.isTooFar()) {
       this.destroy();
+    }
+    
+    // 更新层级 (Y-Sorting)
+    // 地面效果 (Stationary) 应该在角色脚下 (y - 10)
+    // 飞行道具 (Flying) 应该在角色上方或同层 (y + 10)
+    if (this.sprite && this.sprite.active) {
+        if (this.config && this.config.IS_STATIONARY) {
+            this.sprite.setDepth(this.sprite.y - 10);
+        } else {
+            this.sprite.setDepth(this.sprite.y + 10);
+        }
     }
   }
 

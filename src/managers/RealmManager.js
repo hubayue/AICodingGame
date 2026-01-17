@@ -103,3 +103,16 @@ export class RealmManager {
 
 // 单例模式导出
 export const realmManager = new RealmManager();
+
+// Expose to window for debugging/demo
+window.realmManager = realmManager;
+window.setSpiritStones = (amount) => {
+    realmManager.spiritStones = amount;
+    realmManager.save();
+    console.log(`Spirit Stones set to ${amount}`);
+};
+window.clearSave = () => {
+    localStorage.removeItem('xianxia_save_v1');
+    console.log('Save cleared! Reloading page...');
+    location.reload();
+};

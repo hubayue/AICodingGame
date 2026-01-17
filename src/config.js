@@ -86,20 +86,6 @@ export const GameConfig = {
           POISON_DURATION: 3000, // 命中后中毒持续时间 (TODO: Implement status effect)
           POISON_DAMAGE: 5
       },
-      WATER: {
-          ID: 'ice_surface',
-          NAME: 'Ice Surface (寒冰阵)',
-          DAMAGE: 5, // DOT damage
-          DURATION: 4000, // 存在时间
-          TICK_RATE: 500, // 伤害间隔
-          COOLDOWN: 3000,
-          COLOR: 0x00FFFF, // 青色 (Fallback)
-          ANIM_KEY: 'anim_ice_surface',
-          SCALE: 0.8, // 204x204 -> 163x163
-          RADIUS: 60, // 碰撞半径
-          SLOW_FACTOR: 0.5,
-          IS_STATIONARY: true // 标记为静止区域
-      },
       FIRE: {
           ID: 'fireball',
           NAME: 'Fireball (火球)',
@@ -111,15 +97,6 @@ export const GameConfig = {
           ANIM_KEY: 'anim_fireball',
           SCALE: 0.2, // 512x358 -> 102x71
           RADIUS: 25
-      },
-      EARTH: {
-          ID: 'rock_shield',
-          NAME: 'Rock Shield (岩盾)',
-          DAMAGE: 10,
-          RADIUS: 40, // 环绕半径
-          ROTATION_SPEED: 0.05,
-          COOLDOWN: 5000, // 重新生成时间
-          COLOR: 0x8B4513 // 棕色
       }
   },
 
@@ -133,17 +110,9 @@ export const GameConfig = {
           EFFECT: {
               DAMAGE_MULTIPLIER: 2.0,
               RADIUS_MULTIPLIER: 2.0,
-              COLOR: 0xFF0000 // 正红
-          }
-      },
-      FROZEN_SWORD: {
-          ID: 'frozen_sword',
-          NAME: 'Frozen Sword (寒冰剑)',
-          REQ: ['metal', 'water'], // 需要金 + 水
-          DESCRIPTION: 'Sword attacks now slow enemies.',
-          EFFECT: {
-              ADD_SLOW: true,
-              COLOR: 0xADD8E6 // 淡蓝
+              COLOR: 0xFF0000, // 正红
+              SHAKE_INTENSITY: 0.02, // 震动强度
+              SHAKE_DURATION: 200    // 震动持续时间
           }
       }
   }

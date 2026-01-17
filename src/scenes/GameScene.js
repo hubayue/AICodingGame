@@ -70,9 +70,6 @@ export class GameScene extends Phaser.Scene {
     // Wood: Poison Dart (Du.png) (1536x1070, 3 cols x 5 rows) -> Frame ~512x214
     this.load.spritesheet('poison_dart', 'assets/images/Du.png', { frameWidth: 512, frameHeight: 214 });
     
-    // Water: Ice Surface (iceface.png) (2048x1229, 10 cols x 6 rows) -> Frame ~204x204
-    this.load.spritesheet('ice_surface', 'assets/images/iceface.png', { frameWidth: 204, frameHeight: 204 });
-    
     // Fire: Fireball (huoqiu.png) (2048x1075, 4 cols x 3 rows) -> Frame ~512x358
     this.load.spritesheet('fireball', 'assets/images/huoqiu.png', { frameWidth: 512, frameHeight: 358 });
   }
@@ -97,15 +94,6 @@ export class GameScene extends Phaser.Scene {
             key: 'anim_poison_dart',
             frames: this.anims.generateFrameNumbers('poison_dart', { start: 0, end: 14 }), // 3x5=15
             frameRate: 15,
-            repeat: -1
-        });
-    }
-
-    if (!this.anims.exists('anim_ice_surface')) {
-        this.anims.create({
-            key: 'anim_ice_surface',
-            frames: this.anims.generateFrameNumbers('ice_surface', { start: 0, end: 59 }), // 10x6=60
-            frameRate: 30, // 帧数较多，稍微快一点
             repeat: -1
         });
     }
@@ -207,12 +195,10 @@ export class GameScene extends Phaser.Scene {
     this.skillManager = new SkillManager(this, this.player, this.projectileManager);
     this.floatingTextManager = new FloatingTextManager(this);
     
-    // 默认学习所有技能 (测试用)
-    //this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
-    this.skillManager.addSkill(GameConfig.SKILLS.WOOD.ID);
-    //this.skillManager.addSkill(GameConfig.SKILLS.WATER.ID);
-    //this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
-    //this.skillManager.addSkill(GameConfig.SKILLS.EARTH.ID);
+    // 默认只学习 飞剑 (Metal)
+    this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
+    // this.skillManager.addSkill(GameConfig.SKILLS.WOOD.ID);
+    // this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
 
     this.collisionManager = new CollisionManager(
       this,

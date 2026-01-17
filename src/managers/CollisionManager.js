@@ -180,17 +180,11 @@ export class CollisionManager {
       return; // 敌人已死，后续效果不再触发
     }
 
-    // 触发其他特殊效果（如火球爆炸、冰锥减速）
+    // 触发其他特殊效果（如火球爆炸）
     if (config) {
         if (config.ID === GameConfig.SKILLS.FIRE.ID) {
             // 火球爆炸：对周围敌人造成伤害
             this.handleFireballExplosion(projectile, time);
-        } else if (config.ID === GameConfig.SKILLS.WATER.ID) {
-            // 冰阵减速/冰锥减速
-            // TODO: Implement slow logic in Enemy class
-            // if (config.SLOW_FACTOR) {
-            //     enemy.applySlow(config.SLOW_FACTOR, config.SLOW_DURATION);
-            // }
         }
     }
   }
@@ -199,8 +193,10 @@ export class CollisionManager {
       const config = projectile.config;
       const radius = config.EXPLOSION_RADIUS || 60;
       
-      // 屏幕震动
-      this.scene.cameras.main.shake(200, 0.01);
+      // 屏幕震动 (支持从 Config 中读取震动参数，例如融合技增强)
+      const shakeIntensity = config.SHAKE_INTENSITY || 0.01;
+      const shakeDuration = config.SHAKE_DURATION || 200;
+      this.scene.cameras.main.shake(shakeDuration, shakeIntensity);
 
       // 简单的爆炸视觉效果 (可选)
       const explosion = this.scene.add.circle(projectile.sprite.x, projectile.sprite.y, radius, 0xFF4500, 0.5);

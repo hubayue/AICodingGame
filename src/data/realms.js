@@ -1,7 +1,7 @@
 export const realmsData = [
     {
         "id": "qi_refining",
-        "name": "炼气期 (Qi Refining)",
+        "name": "炼气期",
         "multiplier": 1.0,
         "cost": 0,
         "description": "初入仙途，肉体凡胎。",
@@ -9,7 +9,7 @@ export const realmsData = [
     },
     {
         "id": "foundation",
-        "name": "筑基期 (Foundation)",
+        "name": "筑基期",
         "multiplier": 1.5,
         "cost": 100,
         "description": "铸就道基，法力精进。",
@@ -17,7 +17,7 @@ export const realmsData = [
     },
     {
         "id": "golden_core",
-        "name": "金丹期 (Golden Core)",
+        "name": "金丹期",
         "multiplier": 2.5,
         "cost": 500,
         "description": "金丹大成，寿元千载。",
@@ -25,7 +25,7 @@ export const realmsData = [
     },
     {
         "id": "nascent_soul",
-        "name": "元婴期 (Nascent Soul)",
+        "name": "元婴期",
         "multiplier": 4.0,
         "cost": 2000,
         "description": "碎丹成婴，神通广大。",
@@ -33,7 +33,7 @@ export const realmsData = [
     },
     {
         "id": "spirit_severing",
-        "name": "化神期 (Spirit Severing)",
+        "name": "化神期",
         "multiplier": 7.0,
         "cost": 10000,
         "description": "神念通天，翻江倒海。",
