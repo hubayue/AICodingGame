@@ -62,6 +62,19 @@ export class GameScene extends Phaser.Scene {
 
     // 加载新背景
     this.load.image('background', 'assets/images/bg_new.png');
+
+    // 加载新技能素材
+    // Metal: Flying Sword (744x881, 5 cols x 2 rows) -> Frame ~148x440
+    this.load.spritesheet('flying_sword', 'assets/images/flying_sword.png', { frameWidth: 148, frameHeight: 440 });
+    
+    // Wood: Poison Dart (Du.png) (1536x1070, 3 cols x 5 rows) -> Frame ~512x214
+    this.load.spritesheet('poison_dart', 'assets/images/Du.png', { frameWidth: 512, frameHeight: 214 });
+    
+    // Water: Ice Surface (iceface.png) (2048x1229, 10 cols x 6 rows) -> Frame ~204x204
+    this.load.spritesheet('ice_surface', 'assets/images/iceface.png', { frameWidth: 204, frameHeight: 204 });
+    
+    // Fire: Fireball (huoqiu.png) (2048x1075, 4 cols x 3 rows) -> Frame ~512x358
+    this.load.spritesheet('fireball', 'assets/images/huoqiu.png', { frameWidth: 512, frameHeight: 358 });
   }
 
   /**
@@ -69,6 +82,43 @@ export class GameScene extends Phaser.Scene {
    * 初始化所有管理器和实体
    */
   create() {
+    // 创建技能动画
+    if (!this.anims.exists('anim_flying_sword')) {
+        this.anims.create({
+            key: 'anim_flying_sword',
+            frames: this.anims.generateFrameNumbers('flying_sword', { start: 0, end: 9 }), // 5x2=10
+            frameRate: 15,
+            repeat: -1
+        });
+    }
+
+    if (!this.anims.exists('anim_poison_dart')) {
+        this.anims.create({
+            key: 'anim_poison_dart',
+            frames: this.anims.generateFrameNumbers('poison_dart', { start: 0, end: 14 }), // 3x5=15
+            frameRate: 15,
+            repeat: -1
+        });
+    }
+
+    if (!this.anims.exists('anim_ice_surface')) {
+        this.anims.create({
+            key: 'anim_ice_surface',
+            frames: this.anims.generateFrameNumbers('ice_surface', { start: 0, end: 59 }), // 10x6=60
+            frameRate: 30, // 帧数较多，稍微快一点
+            repeat: -1
+        });
+    }
+
+    if (!this.anims.exists('anim_fireball')) {
+        this.anims.create({
+            key: 'anim_fireball',
+            frames: this.anims.generateFrameNumbers('fireball', { start: 0, end: 11 }), // 4x3=12
+            frameRate: 15,
+            repeat: -1
+        });
+    }
+
     // 创建玩家动画
     if (!this.anims.exists('player_run')) {
         this.anims.create({
@@ -157,9 +207,12 @@ export class GameScene extends Phaser.Scene {
     this.skillManager = new SkillManager(this, this.player, this.projectileManager);
     this.floatingTextManager = new FloatingTextManager(this);
     
-    // 默认学习 飞剑 和 火球 (测试用) -> 移除，改为初始不学习，通过升级获取
-    // this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
-    // this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
+    // 默认学习所有技能 (测试用)
+    //this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
+    this.skillManager.addSkill(GameConfig.SKILLS.WOOD.ID);
+    //this.skillManager.addSkill(GameConfig.SKILLS.WATER.ID);
+    //this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
+    //this.skillManager.addSkill(GameConfig.SKILLS.EARTH.ID);
 
     this.collisionManager = new CollisionManager(
       this,

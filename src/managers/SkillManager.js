@@ -207,34 +207,8 @@ export class SkillManager {
         );
     }
 
-    firePoisonVine(config, pointer) {
-        // 毒藤：在鼠标位置生成一个持续伤害区域
-        // 这里简化为发射一个静止的“陷阱”投射物，或者需要新的实体类型 AreaEffect
-        // 暂时用不动的 Projectile 模拟
-        const vine = this.projectileManager.createProjectile(
-            this.player.sprite.x,
-            this.player.sprite.y,
-            pointer.worldX,
-            pointer.worldY,
-            { ...config, SPEED: 0 } // 覆盖速度为0，使其在原地生成（或者稍微飞一点距离）
-        );
-        
-        // 如果想要在鼠标位置生成，而不是从玩家发射：
-        vine.sprite.x = pointer.worldX;
-        vine.sprite.y = pointer.worldY;
-        vine.sprite.body.setVelocity(0, 0);
-
-        // 设置生命周期 (Duration)
-        this.scene.time.delayedCall(config.DURATION, () => {
-            if (!vine.isDestroyed) {
-                vine.destroy();
-                this.projectileManager.removeProjectile(vine);
-            }
-        });
-    }
-
-    fireIceShard(config, pointer) {
-        // 冰锥：类似于普通子弹，但碰撞逻辑会处理减速
+    firePoisonDart(config, pointer) {
+        // Poison Dart: Projectile that applies poison
         this.projectileManager.createProjectile(
             this.player.sprite.x,
             this.player.sprite.y,
@@ -242,6 +216,19 @@ export class SkillManager {
             pointer.worldY,
             config
         );
+    }
+
+    createIceSurface(config, pointer) {
+        // Ice Surface: Stationary DOT area at target location
+        const surface = this.projectileManager.createProjectile(
+            pointer.worldX,
+            pointer.worldY,
+            pointer.worldX, // Target doesn't matter for stationary
+            pointer.worldY,
+            config
+        );
+        
+        // Ensure it's stationary and has duration (handled by Projectile update now)
     }
 
     activateRockShield(config) {

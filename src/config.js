@@ -10,7 +10,7 @@ export const GameConfig = {
   
   // 玩家配置
   PLAYER: {
-    SPEED: 150,                    // 移动速度（像素/秒）
+    SPEED: 250,                    // 移动速度（像素/秒）
     MAX_HEALTH: 100,               // 最大生命值
     RADIUS: 16,                    // 碰撞半径（像素）
     COLOR: 0x3498db,               // 颜色（蓝色）
@@ -67,36 +67,50 @@ export const GameConfig = {
           SPEED: 400,
           PIERCE: 2, // 穿透次数
           COOLDOWN: 1200,
-          COLOR: 0xFFD700 // 金色
+          COLOR: 0xFFD700, // 金色 (Fallback)
+          ANIM_KEY: 'anim_flying_sword',
+          SCALE: 0.3, // 148x440 -> 44x132
+          RADIUS: 20,
+          ROTATION_OFFSET: -Math.PI / 2 // 原图朝下，需要旋转 -90度 才能朝右
       },
       WOOD: {
-          ID: 'poison_vine',
-          NAME: 'Poison Vine (毒藤)',
-          DAMAGE: 5,
-          DURATION: 3000,
-          TICK_RATE: 500, // 每500ms造成一次伤害
-          RANGE: 100,
-          COOLDOWN: 3000,
-          COLOR: 0x228B22 // 森林绿
+          ID: 'poison_dart',
+          NAME: 'Poison Dart (毒镖)',
+          DAMAGE: 10, // Projectile damage
+          SPEED: 450,
+          COOLDOWN: 1500,
+          COLOR: 0x228B22, // 森林绿 (Fallback)
+          ANIM_KEY: 'anim_poison_dart',
+          SCALE: 0.15, // 512x214 -> 76x32
+          RADIUS: 15,
+          POISON_DURATION: 3000, // 命中后中毒持续时间 (TODO: Implement status effect)
+          POISON_DAMAGE: 5
       },
       WATER: {
-          ID: 'ice_shard',
-          NAME: 'Ice Shard (冰锥)',
-          DAMAGE: 8,
-          SPEED: 250,
-          SLOW_FACTOR: 0.5, // 减速50%
-          SLOW_DURATION: 2000,
-          COOLDOWN: 1500,
-          COLOR: 0x00FFFF // 青色
+          ID: 'ice_surface',
+          NAME: 'Ice Surface (寒冰阵)',
+          DAMAGE: 5, // DOT damage
+          DURATION: 4000, // 存在时间
+          TICK_RATE: 500, // 伤害间隔
+          COOLDOWN: 3000,
+          COLOR: 0x00FFFF, // 青色 (Fallback)
+          ANIM_KEY: 'anim_ice_surface',
+          SCALE: 0.8, // 204x204 -> 163x163
+          RADIUS: 60, // 碰撞半径
+          SLOW_FACTOR: 0.5,
+          IS_STATIONARY: true // 标记为静止区域
       },
       FIRE: {
           ID: 'fireball',
           NAME: 'Fireball (火球)',
           DAMAGE: 20,
           SPEED: 350,
-          EXPLOSION_RADIUS: 60,
+          EXPLOSION_RADIUS: 80,
           COOLDOWN: 2000,
-          COLOR: 0xFF4500 // 橙红色
+          COLOR: 0xFF4500, // 橙红色 (Fallback)
+          ANIM_KEY: 'anim_fireball',
+          SCALE: 0.2, // 512x358 -> 102x71
+          RADIUS: 25
       },
       EARTH: {
           ID: 'rock_shield',

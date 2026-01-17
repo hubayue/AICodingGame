@@ -128,6 +128,16 @@ export class CollisionManager {
     // 检查弹幕配置的特殊效果
     const config = projectile.config;
 
+    // 处理持续伤害 (DOT) 逻辑
+    if (config && config.TICK_RATE) {
+        const lastHitTime = projectile.hitTracker.get(enemy) || 0;
+        if (time - lastHitTime < config.TICK_RATE) {
+            return; // 尚未到达下一次伤害时间
+        }
+        // 更新上次伤害时间
+        projectile.hitTracker.set(enemy, time);
+    }
+
     // 对敌人造成伤害
     // 应用境界伤害加成
     const realmMultiplier = realmManager.getDamageMultiplier();
@@ -152,11 +162,16 @@ export class CollisionManager {
     }
 
     // 销毁弹幕逻辑（支持穿透）
-    if (projectile.pierceCount > 0) {
-        projectile.pierceCount--;
+    // 如果是持续伤害类型 (TICK_RATE)，则不销毁，除非生命周期结束 (由 Projectile update 处理)
+    if (config && config.TICK_RATE) {
+        // Do nothing, keep alive
     } else {
-        projectile.destroy();
-        this.projectileManager.removeProjectile(projectile);
+        if (projectile.pierceCount > 0) {
+            projectile.pierceCount--;
+        } else {
+            projectile.destroy();
+            this.projectileManager.removeProjectile(projectile);
+        }
     }
     
     // 如果敌人被击杀，增加击杀数并从管理器中移除
@@ -171,8 +186,11 @@ export class CollisionManager {
             // 火球爆炸：对周围敌人造成伤害
             this.handleFireballExplosion(projectile, time);
         } else if (config.ID === GameConfig.SKILLS.WATER.ID) {
-            // 冰锥减速 (暂未实现 Enemy 的 slow 方法)
-            // enemy.slowDown(config.SLOW_FACTOR, config.SLOW_DURATION);
+            // 冰阵减速/冰锥减速
+            // TODO: Implement slow logic in Enemy class
+            // if (config.SLOW_FACTOR) {
+            //     enemy.applySlow(config.SLOW_FACTOR, config.SLOW_DURATION);
+            // }
         }
     }
   }

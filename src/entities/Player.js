@@ -269,14 +269,17 @@ export class Player {
   }
 
   createDashGhost() {
-      // const ghost = this.scene.add.circle(
-      //     this.sprite.x, 
-      //     this.sprite.y, 
-      //     GameConfig.PLAYER.RADIUS, 
-      //     GameConfig.PLAYER.COLOR
-      // );
-      const ghost = this.scene.add.sprite(this.sprite.x, this.sprite.y, 'player');
-      ghost.setDisplaySize(this.sprite.displayWidth, this.sprite.displayHeight);
+      // 使用当前角色的纹理和帧来创建残影
+      const texture = this.sprite.texture.key;
+      const frame = this.sprite.frame.name;
+      
+      const ghost = this.scene.add.sprite(this.sprite.x, this.sprite.y, texture, frame);
+      
+      // 同步缩放、翻转和显示大小
+      ghost.setScale(this.sprite.scaleX, this.sprite.scaleY);
+      ghost.setFlipX(this.sprite.flipX);
+      ghost.setFlipY(this.sprite.flipY);
+      
       ghost.setAlpha(0.5);
       ghost.setTint(0x3498db); // Blue tint for dash
       
