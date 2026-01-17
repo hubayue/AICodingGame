@@ -1,4 +1,4 @@
-# 修仙幸存者 MVP
+# 凡喵修仙传
 
 一款类似 Vampire Survivors 的 Roguelike 生存游戏，融合了中国修仙元素。
 
