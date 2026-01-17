@@ -44,6 +44,13 @@ export class Enemy {
   }
   
   /**
+   * 检查敌人是否存活/活跃
+   */
+  get active() {
+      return this.sprite && this.sprite.active;
+  }
+  
+  /**
    * 更新敌人状态
    * @param {number} playerX - 玩家 X 坐标
    * @param {number} playerY - 玩家 Y 坐标

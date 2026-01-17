@@ -97,6 +97,28 @@ export class CollisionManager {
   }
   
   /**
+   * 处理敌人死亡逻辑 (击杀统计、掉落、移除)
+   * @param {Enemy} enemy 
+   */
+  handleEnemyDeath(enemy) {
+      if (this.gameStateManager) {
+          this.gameStateManager.addKill();
+      }
+      
+      // 生成经验球
+      if (this.dropManager) {
+          this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
+          
+          // 掉落灵石 (5% 几率)
+          if (Math.random() < 0.05) {
+              this.dropManager.spawnSpiritStone(enemy.sprite.x, enemy.sprite.y, 10);
+          }
+      }
+
+      this.enemyManager.removeEnemy(enemy);
+  }
+
+  /**
    * 处理弹幕与敌人的碰撞
    * @param {Projectile} projectile - 弹幕实例
    * @param {Enemy} enemy - 敌人实例
@@ -139,21 +161,7 @@ export class CollisionManager {
     
     // 如果敌人被击杀，增加击杀数并从管理器中移除
     if (isKilled) {
-      if (this.gameStateManager) {
-        this.gameStateManager.addKill();
-      }
-      
-      // 生成经验球
-      if (this.dropManager) {
-          this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
-          
-          // 掉落灵石 (5% 几率)
-          if (Math.random() < 0.05) {
-              this.dropManager.spawnSpiritStone(enemy.sprite.x, enemy.sprite.y, 10); // 每次掉落10灵石
-          }
-      }
-
-      this.enemyManager.removeEnemy(enemy);
+      this.handleEnemyDeath(enemy);
       return; // 敌人已死，后续效果不再触发
     }
 
@@ -195,11 +203,7 @@ export class CollisionManager {
           if (dist <= radius) {
               const isKilled = enemy.takeDamage(projectile.damage); // 爆炸造成等额伤害? 或者系数
               if (isKilled) {
-                  this.gameStateManager.addKill();
-                  if (this.dropManager) {
-                    this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
-                  }
-                  this.enemyManager.removeEnemy(enemy);
+                  this.handleEnemyDeath(enemy);
               }
           }
       }
