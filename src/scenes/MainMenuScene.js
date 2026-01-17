@@ -12,10 +12,6 @@ export class MainMenuScene extends Phaser.Scene {
         this.load.image('ui_button_start', 'assets/images/ui_button_start.png');
         this.load.image('ui_button_break', 'assets/images/ui_button_break.png');
         this.load.image('ui_cat', 'assets/images/ui_cat.png'); // 新增 Cat 图片
-        this.load.spritesheet('player_anim', 'assets/images/player_anim.png', {
-            frameWidth: 80,
-            frameHeight: 64
-        });
     }
 
     create() {

@@ -22,6 +22,18 @@ export class BackgroundSystem {
     .setOrigin(0, 0)
     .setScrollFactor(0)
     .setDepth(-2000000); // Ensure it's behind everything
+    
+    // 缩放背景纹理：0.5 表示缩小一半，使纹理看起来更密集
+    // 可以根据实际图片大小调整，比如图片是 1024x1024 但想显示为 512x512 的密度
+    this.tileSprite.setTileScale(0.25, 0.25);
+    
+    // 如果图片加载成功，打印尺寸
+    if (scene.textures.exists('background')) {
+        const tex = scene.textures.get('background');
+        console.log(`[BackgroundSystem] Background texture size: ${tex.source[0].width}x${tex.source[0].height}`);
+    } else {
+        console.warn('[BackgroundSystem] Background texture not found!');
+    }
   }
 
   // createGridTexture() {

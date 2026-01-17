@@ -48,7 +48,8 @@ export class GameScene extends Phaser.Scene {
         frameHeight: 571
     });
 
-    this.load.image('background', 'assets/images/background.png');
+    // this.load.image('enemy', 'assets/images/enemy.png');
+    // this.load.image('background', 'assets/images/background.png'); // 旧背景
     this.load.image('proj_metal', 'assets/images/proj_metal.png');
     this.load.image('proj_fire', 'assets/images/proj_fire.png');
 
@@ -58,6 +59,9 @@ export class GameScene extends Phaser.Scene {
     this.load.spritesheet('enemy_run', 'assets/images/run.png', { frameWidth: 800, frameHeight: 516 });
     // Die: 5 cols * 5 rows (25 frames) -> 800x470 (Total 4000x2350)
     this.load.spritesheet('enemy_die', 'assets/images/die.png', { frameWidth: 800, frameHeight: 470 });
+
+    // 加载新背景
+    this.load.image('background', 'assets/images/bg_new.png');
   }
 
   /**

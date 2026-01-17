@@ -35,7 +35,7 @@ export class Player {
     
     // 创建精灵
     // this.sprite = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, GameConfig.PLAYER.COLOR);
-    this.sprite = scene.physics.add.sprite(x, y, 'player_anim');
+    this.sprite = scene.physics.add.sprite(x, y, 'player_run');
     
     // 调整大小 (保持宽高比)
     // 原始帧 80x64. 之前缩小到 48px 高度，现在恢复原始大小以解决角色过小的问题

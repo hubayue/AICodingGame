@@ -8,14 +8,12 @@ export class DropManager {
     }
 
     spawnExpOrb(x, y, value) {
-        console.log(`[DropManager] Spawning ExpOrb at (${x}, ${y})`);
         const orb = new ExpOrb(this.scene, x, y, value);
         this.drops.push(orb);
         return orb;
     }
 
     spawnSpiritStone(x, y, value) {
-        console.log(`[DropManager] Spawning SpiritStone at (${x}, ${y})`);
         const stone = new SpiritStone(this.scene, x, y, value);
         this.drops.push(stone);
         return stone;
