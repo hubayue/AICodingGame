@@ -12,7 +12,7 @@ import { GameStateManager } from '../managers/GameStateManager.js';
 import { SkillManager } from '../managers/SkillManager.js';
 import { DropManager } from '../managers/DropManager.js';
 import { FloatingTextManager } from '../managers/FloatingTextManager.js';
-import { LevelUpUI } from '../ui/LevelUpUI.js';
+import { LevelUpPanel } from '../ui/panels/LevelUpPanel.js';
 import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
 
@@ -210,7 +210,7 @@ export class GameScene extends Phaser.Scene {
       this.floatingTextManager
     );
     this.uiManager = new UIManager(this);
-    this.levelUpUI = new LevelUpUI(this);
+    this.levelUpPanel = new LevelUpPanel(this);
     
     // 设置键盘输入
     this.cursors = this.input.keyboard.createCursorKeys();
@@ -388,22 +388,19 @@ export class GameScene extends Phaser.Scene {
    * @param {number} newLevel 
    */
   handleLevelUp(newLevel) {
-    // 暂停游戏
+    // 暂停游戏 (Panel will handle physics pause)
     this.isPaused = true;
-    this.physics.pause();
 
     // 获取随机技能选项
     const options = this.skillManager.getRandomSkillOptions(3);
 
-    // 显示 UI
-    this.levelUpUI.show(options, (skillId) => {
+    // 显示升级面板
+    this.levelUpPanel.showWithOptions(options, (skillId) => {
         // 选中技能的回调
         this.skillManager.addSkill(skillId);
         
-        // 恢复游戏
-        this.levelUpUI.hide();
+        // 恢复游戏 (Panel will handle physics resume)
         this.isPaused = false;
-        this.physics.resume();
     });
   }
 

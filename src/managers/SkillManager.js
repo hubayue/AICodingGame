@@ -99,8 +99,8 @@ export class SkillManager {
                 id: skillConfig.ID,
                 name: skillConfig.NAME,
                 description: currentSkill 
-                    ? `Upgrade to Level ${currentSkill.level + 1}` 
-                    : "New Skill",
+                    ? `升级至 ${currentSkill.level + 1} 级` 
+                    : "新技能",
                 color: skillConfig.COLOR,
                 isNew: !currentSkill
             });

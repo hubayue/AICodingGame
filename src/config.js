@@ -62,7 +62,7 @@ export const GameConfig = {
   SKILLS: {
       METAL: {
           ID: 'flying_sword',
-          NAME: 'Flying Sword (飞剑)',
+          NAME: '飞剑',
           DAMAGE: 15,
           SPEED: 400,
           PIERCE: 2, // 穿透次数
@@ -75,7 +75,7 @@ export const GameConfig = {
       },
       WOOD: {
           ID: 'poison_dart',
-          NAME: 'Poison Dart (毒镖)',
+          NAME: '毒镖',
           DAMAGE: 10, // Projectile damage
           SPEED: 450,
           COOLDOWN: 1500,
@@ -88,7 +88,7 @@ export const GameConfig = {
       },
       FIRE: {
           ID: 'fireball',
-          NAME: 'Fireball (火球)',
+          NAME: '火球术',
           DAMAGE: 20,
           SPEED: 350,
           EXPLOSION_RADIUS: 80,
