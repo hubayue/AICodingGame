@@ -65,6 +65,8 @@ export const UIFactory = {
 
         if (!disabled) {
             bg.setInteractive({ useHandCursor: true });
+            // CRITICAL: Set scrollFactor to 0 so input is calculated in screen space, not world space
+            bg.setScrollFactor(0);
 
             bg.on('pointerover', () => {
                 bg.setFillStyle(UITheme.COLORS.BUTTON_HOVER_HEX);

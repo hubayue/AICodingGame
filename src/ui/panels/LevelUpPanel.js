@@ -131,22 +131,58 @@ export class LevelUpPanel extends Panel {
         // Store references for cleanup
         this.cardElements.push(cardBg, nameLabel, descLabel);
 
+        // Store original positions for hover animation (use absolute positioning to prevent drift)
+        const originalCardX = cardBg.x;
+        const originalNameX = nameLabel.x;
+        const originalDescX = descLabel.x;
+        const hoverOffset = 8;
+
         // Hover effects
         cardBg.on('pointerover', () => {
+            // Stop any existing tweens on these objects to prevent position drift
+            this.scene.tweens.killTweensOf([cardBg, nameLabel, descLabel]);
+            
             cardBg.setFillStyle(UITheme.COLORS.BACKGROUND_PANEL_HEX);
             this.scene.tweens.add({
-                targets: [cardBg, nameLabel, descLabel],
-                x: '+=8',
+                targets: cardBg,
+                x: originalCardX + hoverOffset,
+                duration: 100,
+                ease: 'Sine.easeOut'
+            });
+            this.scene.tweens.add({
+                targets: nameLabel,
+                x: originalNameX + hoverOffset,
+                duration: 100,
+                ease: 'Sine.easeOut'
+            });
+            this.scene.tweens.add({
+                targets: descLabel,
+                x: originalDescX + hoverOffset,
                 duration: 100,
                 ease: 'Sine.easeOut'
             });
         });
 
         cardBg.on('pointerout', () => {
+            // Stop any existing tweens on these objects to prevent position drift
+            this.scene.tweens.killTweensOf([cardBg, nameLabel, descLabel]);
+            
             cardBg.setFillStyle(UITheme.COLORS.BACKGROUND_DARK_HEX);
             this.scene.tweens.add({
-                targets: [cardBg, nameLabel, descLabel],
-                x: '-=8',
+                targets: cardBg,
+                x: originalCardX,
+                duration: 100,
+                ease: 'Sine.easeOut'
+            });
+            this.scene.tweens.add({
+                targets: nameLabel,
+                x: originalNameX,
+                duration: 100,
+                ease: 'Sine.easeOut'
+            });
+            this.scene.tweens.add({
+                targets: descLabel,
+                x: originalDescX,
                 duration: 100,
                 ease: 'Sine.easeOut'
             });
