@@ -11,7 +11,8 @@ export class MainMenuScene extends Phaser.Scene {
         this.load.image('ui_title', 'assets/images/ui_title.png');
         this.load.image('ui_button_start', 'assets/images/ui_button_start.png');
         this.load.image('ui_button_break', 'assets/images/ui_button_break.png');
-        this.load.image('ui_cat', 'assets/images/ui_cat.png'); // 新增 Cat 图片
+        this.load.image('ui_cat', 'assets/images/ui_cat.png');
+        this.load.image('sprite_stone', 'assets/images/SpriteStone.png');  // 灵石图标
     }
 
     create() {
@@ -84,16 +85,32 @@ export class MainMenuScene extends Phaser.Scene {
             btnStart.clearTint();
         });
 
-        // === 灵石显示 (右上角) ===
-        this.add.text(this.scale.width - 120, 50, `💎 ${realmManager.spiritStones}`, {
+        // === 灵石显示 (右上角) - 使用图标+文字 ===
+        const stoneDisplayX = this.scale.width - 130;
+        const stoneDisplayY = 50;
+        
+        // 灵石图标
+        const stoneIcon = this.add.image(stoneDisplayX - 55, stoneDisplayY, 'sprite_stone');
+        stoneIcon.setScale(0.08);  // 根据图片大小调整缩放
+        
+        // 灵石文字
+        this.add.text(stoneDisplayX - 25, stoneDisplayY, `灵石`, {
             fontFamily: '"Microsoft YaHei", sans-serif',
-            fontSize: '22px',
+            fontSize: '18px',
             color: '#ffd700',
             stroke: '#000000',
-            strokeThickness: 2,
-            backgroundColor: '#00000066',
-            padding: { x: 12, y: 6 }
-        }).setOrigin(0.5);
+            strokeThickness: 2
+        }).setOrigin(0, 0.5);
+        
+        // 灵石数量
+        this.stonesText = this.add.text(stoneDisplayX + 25, stoneDisplayY, `${realmManager.spiritStones}`, {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '20px',
+            fontStyle: 'bold',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 2
+        }).setOrigin(0, 0.5);
 
 
         // --- Demo Cheat ---

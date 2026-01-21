@@ -23,6 +23,20 @@ const RitualPhase = {
     ASCENSION: 'ascension'          // 升华
 };
 
+// 凡喵修仙感悟文案池
+const CAT_QUOTES = [
+    "今日鱼干灵气甚足，感觉猫爪又锋利了几分。",
+    "隔壁王二狗家的咸鱼，竟也蕴含一丝道韵？",
+    "铲屎官，本座距离化神仅差最后一万灵石了，速速去刷图！",
+    "感悟天地，不如感悟这团毛线球的旋转规律...",
+    "喵~修仙之路漫漫，今日又悟透了午睡的真谛。",
+    "这灵石...闻起来有点像金枪鱼罐头的味道。",
+    "本座打坐千年，只为等一个会开罐头的有缘人。",
+    "天道轮回，猫粮永恒。",
+    "渡劫？先让本座舔舔爪子再说。",
+    "你这眼神...是想摸本座的肚皮吗？"
+];
+
 export class MentalSeaScene extends Phaser.Scene {
     constructor() {
         super({ key: 'MentalSeaScene' });
@@ -217,9 +231,13 @@ export class MentalSeaScene extends Phaser.Scene {
         this.catSprite = this.add.image(centerX, centerY, 'ui_cat');
         this.catSprite.setScale(0.7);
         this.catSprite.setDepth(10);
+        this.catSprite.setInteractive({ useHandCursor: true });
+        
+        // 记录原始缩放值
+        this.catOriginalScale = 0.7;
         
         // 打坐浮动动画
-        this.tweens.add({
+        this.catFloatTween = this.tweens.add({
             targets: this.catSprite,
             y: centerY - 10,
             duration: 2000,
@@ -227,6 +245,9 @@ export class MentalSeaScene extends Phaser.Scene {
             repeat: -1,
             ease: 'Sine.easeInOut'
         });
+        
+        // 点击凡喵的交互
+        this.catSprite.on('pointerdown', () => this._onCatClick());
         
         // 称号显示
         this.titleText = this.add.text(centerX, centerY - 150, `【${this.currentRealm.title}】`, {
@@ -236,7 +257,125 @@ export class MentalSeaScene extends Phaser.Scene {
             stroke: '#000000',
             strokeThickness: 3
         }).setOrigin(0.5).setDepth(11);
+        
+        // 气泡容器（初始隐藏）
+        this.bubbleContainer = null;
     }
+    
+    /**
+     * 凡喵点击响应 - 弹出修仙感悟气泡
+     */
+    _onCatClick() {
+        // 缩放反馈动效
+        this.tweens.add({
+            targets: this.catSprite,
+            scaleX: this.catOriginalScale * 1.15,
+            scaleY: this.catOriginalScale * 1.15,
+            duration: 100,
+            yoyo: true,
+            ease: 'Power2'
+        });
+        
+        // 如果已有气泡，先销毁
+        if (this.bubbleContainer) {
+            this.bubbleContainer.destroy();
+        }
+        
+        // 随机选择文案
+        const quote = CAT_QUOTES[Math.floor(Math.random() * CAT_QUOTES.length)];
+        
+        // 创建气泡
+        this._createSpeechBubble(quote);
+    }
+    
+    /**
+     * 创建对话气泡
+     */
+    _createSpeechBubble(text) {
+        const centerX = GameConfig.CANVAS_WIDTH / 2;
+        const bubbleY = this.catSprite.y - 200;
+        
+        // 气泡容器
+        this.bubbleContainer = this.add.container(centerX, bubbleY);
+        this.bubbleContainer.setDepth(200);
+        
+        // 计算气泡尺寸
+        const paddingX = 20;
+        const paddingY = 12;
+        const maxWidth = 320;
+        
+        // 先创建文本以获取尺寸
+        const bubbleText = this.add.text(0, 0, text, {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '16px',
+            color: '#333333',
+            wordWrap: { width: maxWidth },
+            align: 'center',
+            lineSpacing: 4
+        }).setOrigin(0.5);
+        
+        const textWidth = bubbleText.width;
+        const textHeight = bubbleText.height;
+        const bubbleWidth = textWidth + paddingX * 2;
+        const bubbleHeight = textHeight + paddingY * 2;
+        
+        // 绘制气泡背景（圆角矩形）
+        const bubbleGraphics = this.add.graphics();
+        bubbleGraphics.fillStyle(0xffffff, 0.95);
+        bubbleGraphics.fillRoundedRect(-bubbleWidth / 2, -bubbleHeight / 2, bubbleWidth, bubbleHeight, 12);
+        bubbleGraphics.lineStyle(2, this.currentRealm.colorHex, 0.8);
+        bubbleGraphics.strokeRoundedRect(-bubbleWidth / 2, -bubbleHeight / 2, bubbleWidth, bubbleHeight, 12);
+        
+        // 气泡尖角（指向凡喵）
+        bubbleGraphics.fillStyle(0xffffff, 0.95);
+        bubbleGraphics.fillTriangle(
+            -10, bubbleHeight / 2,
+            10, bubbleHeight / 2,
+            0, bubbleHeight / 2 + 15
+        );
+        bubbleGraphics.lineStyle(2, this.currentRealm.colorHex, 0.8);
+        bubbleGraphics.beginPath();
+        bubbleGraphics.moveTo(-10, bubbleHeight / 2);
+        bubbleGraphics.lineTo(0, bubbleHeight / 2 + 15);
+        bubbleGraphics.lineTo(10, bubbleHeight / 2);
+        bubbleGraphics.strokePath();
+        
+        // 添加到容器
+        this.bubbleContainer.add(bubbleGraphics);
+        this.bubbleContainer.add(bubbleText);
+        
+        // 弹出动画
+        this.bubbleContainer.setAlpha(0);
+        this.bubbleContainer.setScale(0.8);
+        
+        this.tweens.add({
+            targets: this.bubbleContainer,
+            alpha: 1,
+            scale: 1,
+            duration: 200,
+            ease: 'Back.out'
+        });
+        
+        // 2秒后自动消失
+        this.time.delayedCall(2000, () => {
+            if (this.bubbleContainer) {
+                this.tweens.add({
+                    targets: this.bubbleContainer,
+                    alpha: 0,
+                    y: bubbleY - 20,
+                    duration: 300,
+                    ease: 'Power2',
+                    onComplete: () => {
+                        if (this.bubbleContainer) {
+                            this.bubbleContainer.destroy();
+                            this.bubbleContainer = null;
+                        }
+                    }
+                });
+            }
+        });
+    }
+
 
     /**
      * 创建境界信息面板
@@ -401,11 +540,12 @@ export class MentalSeaScene extends Phaser.Scene {
     }
 
     /**
-     * 创建交互按钮
+     * 创建交互按钮和灵气进度条
      */
     _createButtons() {
         const centerX = GameConfig.CANVAS_WIDTH / 2;
         const bottomY = GameConfig.CANVAS_HEIGHT - 80;
+        const progressBarY = bottomY - 55;  // 进度条在按钮上方
         
         // 返回按钮（左上角）
         this.backBtn = this.add.text(80, 50, '← 返回', {
@@ -421,31 +561,73 @@ export class MentalSeaScene extends Phaser.Scene {
         this.backBtn.on('pointerout', () => this.backBtn.setColor('#ffffff'));
         this.backBtn.on('pointerdown', () => this._onBackClick());
         
-        // 突破按钮
+        // 突破按钮和进度条
         if (this.nextRealm) {
             const canBreak = realmManager.spiritStones >= this.nextRealm.cost;
-            const btnColor = canBreak ? '#4CAF50' : '#666666';
-            const textColor = canBreak ? '#ffffff' : '#aaaaaa';
+            const currentStones = realmManager.spiritStones;
+            const requiredStones = this.nextRealm.cost;
+            const progress = Math.min(currentStones / requiredStones, 1);
             
+            // ========== 灵气进度条 ==========
+            const barWidth = 200;
+            const barHeight = 20;
+            
+            // 进度条背景（空心金边）
+            this.progressBarBg = this.add.graphics();
+            this.progressBarBg.lineStyle(2, 0xffd700, 1);
+            this.progressBarBg.strokeRect(centerX - barWidth / 2, progressBarY - barHeight / 2, barWidth, barHeight);
+            this.progressBarBg.setDepth(98);
+            
+            // 进度条填充（带渐变效果）
+            this.progressBarFill = this.add.graphics();
+            this.progressBarFill.setDepth(97);
+            
+            // 存储进度条参数供动画使用
+            this.progressBarParams = {
+                x: centerX - barWidth / 2 + 2,
+                y: progressBarY - barHeight / 2 + 2,
+                width: barWidth - 4,
+                height: barHeight - 4,
+                targetProgress: progress,
+                currentProgress: 0
+            };
+            
+            // 进度条填充动画 (从0增长到当前进度)
+            this._animateProgressBar();
+            
+            // 进度条文本 (当前/需要)
+            this.progressText = this.add.text(centerX, progressBarY, `${currentStones} / ${requiredStones}`, {
+                fontFamily: 'Arial',
+                fontSize: '14px',
+                fontStyle: 'bold',
+                color: '#ffffff',
+                stroke: '#000000',
+                strokeThickness: 2
+            }).setOrigin(0.5).setDepth(99);
+            
+            // ========== 突破按钮 ==========
             // 按钮背景
-            this.breakBtnBg = this.add.rectangle(centerX, bottomY, 200, 60, 
-                canBreak ? 0x4CAF50 : 0x666666, 1)
-                .setStrokeStyle(3, 0xffffff, 0.8)
+            this.breakBtnBg = this.add.rectangle(centerX, bottomY, 200, 50, 
+                canBreak ? 0x4CAF50 : 0x555555, 1)
+                .setStrokeStyle(3, canBreak ? 0xffffff : 0x888888, 0.8)
                 .setDepth(99);
             
             // 按钮文字
-            const btnText = canBreak ? '渡劫突破' : `需 ${this.nextRealm.cost} 灵石`;
+            const btnText = canBreak ? '渡劫突破' : `需 ${requiredStones} 灵石`;
             this.breakBtnText = this.add.text(centerX, bottomY, btnText, {
                 fontFamily: '"Microsoft YaHei", sans-serif',
-                fontSize: '24px',
+                fontSize: '22px',
                 fontStyle: 'bold',
-                color: textColor,
+                color: canBreak ? '#ffffff' : '#aaaaaa',
                 stroke: '#000000',
                 strokeThickness: 2
             }).setOrigin(0.5).setDepth(100);
             
+            // 按钮交互
+            this.breakBtnBg.setInteractive({ useHandCursor: true });
+            
             if (canBreak) {
-                this.breakBtnBg.setInteractive({ useHandCursor: true });
+                // 可以突破时的交互
                 this.breakBtnBg.on('pointerover', () => {
                     this.breakBtnBg.setScale(1.05);
                     this.breakBtnText.setScale(1.05);
@@ -455,6 +637,9 @@ export class MentalSeaScene extends Phaser.Scene {
                     this.breakBtnText.setScale(1);
                 });
                 this.breakBtnBg.on('pointerdown', () => this._onBreakthroughClick());
+            } else {
+                // 灵石不足时的交互 - 摇晃提示
+                this.breakBtnBg.on('pointerdown', () => this._shakeInsufficientButton());
             }
         } else {
             // 已达最高境界
@@ -468,6 +653,70 @@ export class MentalSeaScene extends Phaser.Scene {
             }).setOrigin(0.5).setDepth(100);
         }
     }
+    
+    /**
+     * 进度条填充动画
+     */
+    _animateProgressBar() {
+        const params = this.progressBarParams;
+        const duration = 1000; // 1秒动画
+        
+        this.tweens.addCounter({
+            from: 0,
+            to: params.targetProgress,
+            duration: duration,
+            ease: 'Power2.easeOut',
+            onUpdate: (tween) => {
+                const value = tween.getValue();
+                this._drawProgressBarFill(value);
+            }
+        });
+    }
+    
+    /**
+     * 绘制进度条填充
+     */
+    _drawProgressBarFill(progress) {
+        const params = this.progressBarParams;
+        const fillWidth = params.width * progress;
+        
+        this.progressBarFill.clear();
+        
+        if (fillWidth > 0) {
+            // 使用境界颜色填充
+            this.progressBarFill.fillStyle(this.currentRealm.colorHex, 0.9);
+            this.progressBarFill.fillRect(params.x, params.y, fillWidth, params.height);
+            
+            // 添加高光效果
+            this.progressBarFill.fillStyle(0xffffff, 0.3);
+            this.progressBarFill.fillRect(params.x, params.y, fillWidth, params.height / 3);
+        }
+    }
+    
+    /**
+     * 灵石不足时按钮摇晃效果
+     */
+    _shakeInsufficientButton() {
+        // 摇晃动画
+        this.tweens.add({
+            targets: [this.breakBtnBg, this.breakBtnText],
+            x: { from: this.breakBtnBg.x - 8, to: this.breakBtnBg.x + 8 },
+            duration: 50,
+            repeat: 3,
+            yoyo: true,
+            ease: 'Power2',
+            onComplete: () => {
+                // 恢复原位
+                const centerX = GameConfig.CANVAS_WIDTH / 2;
+                this.breakBtnBg.x = centerX;
+                this.breakBtnText.x = centerX;
+            }
+        });
+        
+        // 显示提示
+        this._showToast('灵石不足，无法突破！', '#ff6666');
+    }
+
 
     // ==================== 事件处理 ====================
 
