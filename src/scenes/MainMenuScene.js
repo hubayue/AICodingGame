@@ -43,69 +43,29 @@ export class MainMenuScene extends Phaser.Scene {
 
         // 按钮容器位置 (Y=600)
         const btnY = 600;
-        // 间距加大
+        // 间距
         const btnSpacing = 300; 
 
-        // 获取境界数据
-        const currentRealm = realmManager.getCurrentRealm();
-        const nextRealm = realmManager.getNextRealm();
+        // === 识海入口按钮 (左) - 使用原有按钮图片 ===
+        const btnMentalSea = this.add.image(this.scale.width / 2 - btnSpacing / 2, btnY, 'ui_button_break');
+        btnMentalSea.setInteractive({ useHandCursor: true });
+        btnMentalSea.setScale(1.2);
+        
+        btnMentalSea.on('pointerdown', () => {
+            this.scene.start('MentalSeaScene');
+        });
+        
+        btnMentalSea.on('pointerover', () => {
+            btnMentalSea.setScale(1.3);
+            btnMentalSea.setTint(0xdddddd);
+        });
+        
+        btnMentalSea.on('pointerout', () => {
+            btnMentalSea.setScale(1.2);
+            btnMentalSea.clearTint();
+        });
 
-        // 淬体破境按钮 (左) - 图片已包含文字
-        if (nextRealm) {
-            const canBreak = realmManager.spiritStones >= nextRealm.cost;
-            // 修复 Tint 问题：之前逻辑是 canBreak ? 0xffffff : 0x888888
-            // Phaser 的 setTint(0xffffff) 实际上不会清除 tint，clearTint() 才是。
-            // 而且如果原图本身颜色正常，0xffffff 混合也是正常的。
-            // 看起来蒙了一层 Mask 可能是因为 tint 导致的变暗。
-            // 逻辑修改：只有不能突破时才变灰，能突破时清除 tint。
-            
-            // 使用 Image 作为按钮，不需要再添加 Text
-            const btnBreak = this.add.image(this.scale.width / 2 - btnSpacing / 2, btnY, 'ui_button_break');
-            btnBreak.setInteractive({ useHandCursor: true });
-            btnBreak.setScale(1.2);
-            
-            if (!canBreak) {
-                btnBreak.setTint(0x888888); // 变灰
-            } else {
-                btnBreak.clearTint(); // 确保正常颜色
-            }
-            
-            btnBreak.on('pointerdown', () => {
-                const result = realmManager.attemptBreakthrough();
-                if (result.success) {
-                    // 播放成功特效或弹窗
-                    this.showBreakthroughSuccess(result.message);
-                    // 延迟重启场景以显示更新后的状态 (延长到 4000ms)
-                    this.time.delayedCall(3000, () => {
-                        this.scene.restart();
-                    });
-                } else {
-                    // 显示失败/不足提示
-                    this.showToast(result.message, '#ff4444');
-                }
-            });
-            
-            // 简单的悬停效果 (保持 tint 状态)
-            btnBreak.on('pointerover', () => {
-                btnBreak.setScale(1.3);
-                if (!canBreak) btnBreak.setTint(0xaaaaaa); // 悬停稍微亮一点
-                else btnBreak.setTint(0xdddddd); // 正常按钮悬停变亮? 或者不变
-            });
-            
-            btnBreak.on('pointerout', () => {
-                btnBreak.setScale(1.2);
-                if (!canBreak) btnBreak.setTint(0x888888);
-                else btnBreak.clearTint();
-            });
-            
-        } else {
-            // 已满级
-             this.add.text(this.scale.width / 2 - btnSpacing / 2, btnY, '已臻化境', {
-                fontSize: '32px', color: '#ffd700', stroke: '#000000', strokeThickness: 4
-            }).setOrigin(0.5);
-        }
-
-        // 开始历练按钮 (右) - 图片已包含文字
+        // === 开始历练按钮 (右) - 图片已包含文字 ===
         const btnStart = this.add.image(this.scale.width / 2 + btnSpacing / 2, btnY, 'ui_button_start');
         btnStart.setInteractive({ useHandCursor: true });
         btnStart.setScale(1.2);
@@ -116,7 +76,7 @@ export class MainMenuScene extends Phaser.Scene {
         
         btnStart.on('pointerover', () => {
             btnStart.setScale(1.3);
-            btnStart.setTint(0xdddddd); // 悬停变色反馈
+            btnStart.setTint(0xdddddd);
         });
         
         btnStart.on('pointerout', () => {
@@ -124,9 +84,17 @@ export class MainMenuScene extends Phaser.Scene {
             btnStart.clearTint();
         });
 
-        // 隐藏境界和灵石文本 (需求：不需要在主页展示)
-        // this.add.text(...) 
-        // this.stonesText = ...
+        // === 灵石显示 (右上角) ===
+        this.add.text(this.scale.width - 120, 50, `💎 ${realmManager.spiritStones}`, {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '22px',
+            color: '#ffd700',
+            stroke: '#000000',
+            strokeThickness: 2,
+            backgroundColor: '#00000066',
+            padding: { x: 12, y: 6 }
+        }).setOrigin(0.5);
+
 
         // --- Demo Cheat ---
         // Press 'C' to add 10000 Spirit Stones
