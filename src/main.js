@@ -7,6 +7,7 @@ import { GameConfig } from './config.js';
 import { GameScene } from './scenes/GameScene.js';
 import { MainMenuScene } from './scenes/MainMenuScene.js';
 import { MentalSeaScene } from './scenes/MentalSeaScene.js';
+import { LoadingScene } from './scenes/LoadingScene.js';
 
 // Phaser 游戏配置
 const config = {
@@ -23,7 +24,7 @@ const config = {
     }
   },
   // 场景列表
-  scene: [MainMenuScene, MentalSeaScene, GameScene]
+  scene: [MainMenuScene, MentalSeaScene, LoadingScene, GameScene]
 };
 
 // 创建 Phaser 游戏实例

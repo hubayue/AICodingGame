@@ -13,6 +13,8 @@ export class MainMenuScene extends Phaser.Scene {
         this.load.image('ui_button_break', 'assets/images/ui_button_break.png');
         this.load.image('ui_cat', 'assets/images/ui_cat.png');
         this.load.image('sprite_stone', 'assets/images/SpriteStone.png');  // 灵石图标
+        // 预加载 Loading 场景背景图，这样 LoadingScene 可以立即显示
+        this.load.image('loading_bg', 'assets/images/loading_bg.png');
     }
 
     create() {
@@ -72,7 +74,11 @@ export class MainMenuScene extends Phaser.Scene {
         btnStart.setScale(1.2);
         
         btnStart.on('pointerdown', () => {
-            this.scene.start('GameScene');
+            // 使用淡出效果过渡到Loading场景
+            this.cameras.main.fadeOut(300, 0, 0, 0);
+            this.cameras.main.once('camerafadeoutcomplete', () => {
+                this.scene.start('LoadingScene');
+            });
         });
         
         btnStart.on('pointerover', () => {

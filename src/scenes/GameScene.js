@@ -26,52 +26,65 @@ export class GameScene extends Phaser.Scene {
   
   /**
    * 预加载资源
+   * 注意：大部分资源已在 LoadingScene 中预加载，这里仅作为后备
    */
   preload() {
-    // 加载图片素材
-    // this.load.image('player', 'assets/images/player.png');
-    // this.load.spritesheet('player_anim', 'assets/images/player_anim.png', { frameWidth: 80, frameHeight: 64 });
+    // 检查资源是否已经加载（来自 LoadingScene）
+    // 如果资源已存在，跳过加载
     
-    // 加载新玩家序列帧
-    // Attack: 5 cols * 4 rows (20 frames) -> 128x83
-    this.load.spritesheet('player_attack', 'assets/images/player_attack.png', { frameWidth: 128, frameHeight: 83 });
-    // Dead: 7 cols * 5 rows (35 frames) -> 128x99
-    this.load.spritesheet('player_dead', 'assets/images/player_dead.png', { frameWidth: 128, frameHeight: 99 });
-    // Run: 5 cols * 3 rows (15 frames) -> 128x104
-    this.load.spritesheet('player_run', 'assets/images/player_run.png', { frameWidth: 128, frameHeight: 104 });
-    // Walk: 6 cols * 4 rows (24 frames) -> 128x134
-    this.load.spritesheet('player_walk', 'assets/images/player_walk.png', { frameWidth: 128, frameHeight: 134 });
+    // 玩家动画
+    if (!this.textures.exists('player_attack')) {
+      this.load.spritesheet('player_attack', 'assets/images/player_attack.png', { frameWidth: 128, frameHeight: 83 });
+    }
+    if (!this.textures.exists('player_dead')) {
+      this.load.spritesheet('player_dead', 'assets/images/player_dead.png', { frameWidth: 128, frameHeight: 99 });
+    }
+    if (!this.textures.exists('player_run')) {
+      this.load.spritesheet('player_run', 'assets/images/player_run.png', { frameWidth: 128, frameHeight: 104 });
+    }
+    if (!this.textures.exists('player_walk')) {
+      this.load.spritesheet('player_walk', 'assets/images/player_walk.png', { frameWidth: 128, frameHeight: 134 });
+    }
     
-    // 加载出生特效 (假设 10x3 grid, 2000x1713 -> 200x571)
-    this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
+    // 出生特效
+    if (!this.textures.exists('spawn_effect')) {
+      this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
         frameWidth: 200,
         frameHeight: 571
-    });
+      });
+    }
 
-    // this.load.image('enemy', 'assets/images/enemy.png');
-    // this.load.image('background', 'assets/images/background.png'); // 旧背景
-    this.load.image('proj_metal', 'assets/images/proj_metal.png');
-    this.load.image('proj_fire', 'assets/images/proj_fire.png');
+    // 弹幕图片
+    if (!this.textures.exists('proj_metal')) {
+      this.load.image('proj_metal', 'assets/images/proj_metal.png');
+    }
+    if (!this.textures.exists('proj_fire')) {
+      this.load.image('proj_fire', 'assets/images/proj_fire.png');
+    }
 
-    // 加载敌人新动画
-    // Run: 4 cols * 3 rows (12 frames) -> 800x516 (Total 3200x1548)
-    // 经分析确认：图片高度 1548，正好是 3 行 (1548/3 = 516)。
-    this.load.spritesheet('enemy_run', 'assets/images/run.png', { frameWidth: 800, frameHeight: 516 });
-    // Die: 5 cols * 5 rows (25 frames) -> 800x470 (Total 4000x2350)
-    this.load.spritesheet('enemy_die', 'assets/images/die.png', { frameWidth: 800, frameHeight: 470 });
+    // 敌人动画
+    if (!this.textures.exists('enemy_run')) {
+      this.load.spritesheet('enemy_run', 'assets/images/run.png', { frameWidth: 800, frameHeight: 516 });
+    }
+    if (!this.textures.exists('enemy_die')) {
+      this.load.spritesheet('enemy_die', 'assets/images/die.png', { frameWidth: 800, frameHeight: 470 });
+    }
 
-    // 加载新背景
-    this.load.image('background', 'assets/images/bg_new.png');
+    // 背景
+    if (!this.textures.exists('background')) {
+      this.load.image('background', 'assets/images/bg_new.png');
+    }
 
-    // 加载新技能素材
-    // Metal: Flying Sword (744x881, 5 cols x 2 rows) -> Frame ~148x440
-    this.load.spritesheet('flying_sword', 'assets/images/flying_sword.png', { frameWidth: 148, frameHeight: 440 });
-    
-    // Wood: Poison Dart (Du.png) (1536x1070, 3 cols x 5 rows) -> Frame ~512x214
-    this.load.spritesheet('poison_dart', 'assets/images/Du.png', { frameWidth: 512, frameHeight: 214 });
-    
-    // Fire: Fireball (huoqiu.png) (2048x1075, 4 cols x 3 rows) -> Frame ~512x358
-    this.load.spritesheet('fireball', 'assets/images/huoqiu.png', { frameWidth: 512, frameHeight: 358 });
+    // 技能素材
+    if (!this.textures.exists('flying_sword')) {
+      this.load.spritesheet('flying_sword', 'assets/images/flying_sword.png', { frameWidth: 148, frameHeight: 440 });
+    }
+    if (!this.textures.exists('poison_dart')) {
+      this.load.spritesheet('poison_dart', 'assets/images/Du.png', { frameWidth: 512, frameHeight: 214 });
+    }
+    if (!this.textures.exists('fireball')) {
+      this.load.spritesheet('fireball', 'assets/images/huoqiu.png', { frameWidth: 512, frameHeight: 358 });
+    }
   }
 
   /**
@@ -177,6 +190,9 @@ export class GameScene extends Phaser.Scene {
     
     // 初始化背景系统
     this.backgroundSystem = new BackgroundSystem(this);
+    
+    // 淡入效果 - 从黑屏平滑过渡到游戏画面
+    this.cameras.main.fadeIn(500, 0, 0, 0);
 
     // 初始化玩家（屏幕中央）
     this.player = new Player(
