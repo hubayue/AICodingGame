@@ -302,7 +302,10 @@ export class SkillSlotPanel extends UIComponent {
             }
             
             slot.iconSprite = this.scene.add.image(0, 0, data.iconKey);
-            slot.iconSprite.setDisplaySize(this.slotSize * 0.6, this.slotSize * 0.6);
+            // 调整图标大小以适配菱形槽位内部
+            slot.iconSprite.setDisplaySize(this.slotSize * 0.5, this.slotSize * 0.5);
+            // 旋转45度以匹配菱形槽位
+            slot.iconSprite.setRotation(Math.PI / 4);  // 45度 = π/4 弧度
             slot.container.add(slot.iconSprite);
             slot.container.sendToBack(slot.iconSprite);
             slot.container.sendToBack(slot.bg);

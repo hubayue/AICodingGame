@@ -39,6 +39,10 @@ export class SpiritStoneSlot extends UIComponent {
         const useImage = this.config.useImage;
         const imageKey = this.config.imageKey;
         
+        // === 灵石填充层（先添加，在最底层） ===
+        this.fillGraphics = this.scene.add.graphics();
+        this.container.add(this.fillGraphics);
+        
         // === 槽位背景 ===
         if (useImage && imageKey && this.scene.textures.exists(imageKey)) {
             // 使用图片资源
@@ -51,10 +55,6 @@ export class SpiritStoneSlot extends UIComponent {
             this._drawSlotWithSize(width, height);
             this.container.add(this.slotBg);
         }
-
-        // === 灵石填充（随数量增加） ===
-        this.fillGraphics = this.scene.add.graphics();
-        this.container.add(this.fillGraphics);
 
         // === 灵石图标（如果不使用图片，则绘制） ===
         if (!useImage) {
@@ -175,13 +175,33 @@ export class SpiritStoneSlot extends UIComponent {
 
         if (progress <= 0) return;
 
-        const w = this.slotWidth - 8;
-        const h = this.slotHeight - 8;
-        const fillHeight = h * Math.min(progress, 1);
+        // 针对使用图片的情况，调整填充区域
+        // 根据 battle_SpriteStone1.png 的实际布局调整
+        const useImage = this.config.useImage;
+        
+        let fillAreaX, fillAreaY, fillAreaW, fillAreaH;
+        
+        if (useImage) {
+            // 使用图片时，填充区域在图片内部
+            // 根据截图，需要调整偏移量以匹配槽位图片的透明区域
+            const offsetY = 5;  // 顶部偏移（跳过图片顶部装饰）
+            fillAreaW = this.slotWidth * 0.65;  // 填充宽度为槽位宽度的65%
+            fillAreaH = this.slotHeight * 0.7;  // 填充高度为槽位高度的70%
+            fillAreaX = -fillAreaW / 2;
+            fillAreaY = -fillAreaH / 2 + offsetY;
+        } else {
+            // 使用 Graphics 绘制时的填充区域
+            fillAreaW = this.slotWidth - 16;
+            fillAreaH = this.slotHeight - 16;
+            fillAreaX = -fillAreaW / 2;
+            fillAreaY = -fillAreaH / 2;
+        }
+        
+        const fillHeight = fillAreaH * Math.min(progress, 1);
 
         // 渐变填充（从底部向上）
-        const startColor = Phaser.Display.Color.ValueToColor(0x9966FF);
-        const endColor = Phaser.Display.Color.ValueToColor(0xFFD700);
+        const startColor = Phaser.Display.Color.ValueToColor(0x9966FF);  // 紫色
+        const endColor = Phaser.Display.Color.ValueToColor(0xFFD700);    // 金色
 
         const segments = 10;
         const segmentHeight = fillHeight / segments;
@@ -193,11 +213,11 @@ export class SpiritStoneSlot extends UIComponent {
             );
             const hexColor = Phaser.Display.Color.GetColor(color.r, color.g, color.b);
 
-            this.fillGraphics.fillStyle(hexColor, 0.7);
+            this.fillGraphics.fillStyle(hexColor, 0.85);
             this.fillGraphics.fillRect(
-                -w / 2 + 4,
-                this.slotHeight / 2 - 4 - (i + 1) * segmentHeight,
-                w - 8,
+                fillAreaX,
+                fillAreaY + fillAreaH - (i + 1) * segmentHeight,
+                fillAreaW,
                 segmentHeight + 1
             );
         }
