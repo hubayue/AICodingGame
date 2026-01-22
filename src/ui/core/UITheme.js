@@ -129,6 +129,24 @@ export const UITheme = {
         ICON_LG: 48,
     },
 
+    // ==================== TALENT CARD (升级选择界面) ====================
+    TALENT_CARD: {
+        WIDTH: 200,                   // 卡片宽度 (加大)
+        HEIGHT: 320,                  // 卡片高度 (加大)
+        IMAGE_RATIO: 0.78,            // 图片占比 (78%)
+        DESC_RATIO: 0.22,             // 描述区占比 (22%)
+        GAP: 40,                      // 卡片间距
+        NORMAL_SCALE: 0.9,            // 普通状态缩放
+        HOVER_SCALE: 1.05,            // 悬停状态缩放
+        SELECTED_SCALE: 1.2,          // 选中状态缩放
+        GLOW_COLOR: 0xFFD700,         // 呼吸光颜色 (金色)
+        GLOW_MIN_ALPHA: 0.2,          // 呼吸光最小透明度
+        GLOW_MAX_ALPHA: 0.7,          // 呼吸光最大透明度
+        GLOW_DURATION: 1500,          // 呼吸周期 (ms)
+        DESC_BG_ALPHA: 0.85,          // 描述区背景透明度
+        DESC_BG_COLOR: 0x1A1A2E,      // 描述区背景颜色
+    },
+
     // ==================== DEPTH LAYERS ====================
     DEPTH: {
         BACKGROUND: 0,

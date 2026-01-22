@@ -141,6 +141,11 @@ export class LoadingScene extends Phaser.Scene {
         this.load.image('skill_metal', 'assets/images/TalentIcon1.png');  // 飞剑术
         this.load.image('skill_wood', 'assets/images/TalentIcon2.png');   // 毒镖
         this.load.image('skill_fire', 'assets/images/TalentIcon3.png');   // 火球术
+        
+        // 天赋卡片素材 (用于升级选择界面)
+        this.load.image('Talent1', 'assets/images/Talent1.png');  // 飞剑 - 猫影剑
+        this.load.image('Talent2', 'assets/images/Talent2.png');  // 毒镖 - 鱼骨毒刺
+        this.load.image('Talent3', 'assets/images/Talent3.png');  // 火球术 - 爆裂喵弹
     }
 
     create() {
