@@ -109,8 +109,8 @@ export class CollisionManager {
       if (this.dropManager) {
           this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
           
-          // 掉落灵石 (5% 几率)
-          if (Math.random() < 0.05) {
+          // 掉落灵石 (50% 几率 - 临时测试用，正常应为 5%)
+          if (Math.random() < 0.5) {
               this.dropManager.spawnSpiritStone(enemy.sprite.x, enemy.sprite.y, 10);
           }
       }
@@ -246,7 +246,17 @@ export class CollisionManager {
               } else if (drop.constructor.name === 'SpiritStone') {
                   // 收集灵石，直接存入全局管理器
                   realmManager.addSpiritStones(drop.value);
-                  // 可以加一个飘字提示 "+10 灵石"
+                  
+                  // 触发 UI 灵石飞行动画
+                  if (this.scene.uiManager) {
+                      // 将世界坐标转换为屏幕坐标
+                      const camera = this.scene.cameras.main;
+                      const screenX = drop.sprite.x - camera.scrollX;
+                      const screenY = drop.sprite.y - camera.scrollY;
+                      this.scene.uiManager.addSpiritStones(drop.value, screenX, screenY);
+                  }
+                  
+                  // 飘字提示
                   if (this.floatingTextManager) {
                       this.floatingTextManager.showText(
                           this.player.sprite.x, 

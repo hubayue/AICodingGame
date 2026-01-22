@@ -415,8 +415,53 @@ export class GameScene extends Phaser.Scene {
         // 选中技能的回调
         this.skillManager.addSkill(skillId);
         
+        // 更新技能槽 UI
+        this.updateSkillSlotsUI();
+        
         // 恢复游戏 (Panel will handle physics resume)
         this.isPaused = false;
+    });
+  }
+  
+  /**
+   * 更新技能槽 UI 显示
+   */
+  updateSkillSlotsUI() {
+    if (!this.uiManager || !this.skillManager) return;
+    
+    // 获取所有激活的技能
+    const activeSkills = Array.from(this.skillManager.activeSkills.entries());
+    
+    // 技能颜色映射
+    const skillColors = {
+        'metal': 0xC0C0C0, // 银色
+        'fire': 0xFF4500,  // 红色
+        'wood': 0x32CD32,  // 绿色
+        'water': 0x00BFFF, // 蓝色
+        'earth': 0x8B4513  // 棕色
+    };
+    
+    // 技能图标 key 映射
+    const skillIcons = {
+        'metal': 'skill_metal',  // 飞剑术
+        'wood': 'skill_wood',    // 毒镖
+        'fire': 'skill_fire'     // 火球术
+    };
+    
+    // 更新技能槽显示
+    activeSkills.forEach((entry, index) => {
+        if (index >= 4) return; // 最多显示4个技能
+        
+        const [skillId, skillData] = entry;
+        const config = skillData.config;
+        
+        this.uiManager.setSkillSlot(index, {
+            skillId: skillId,
+            iconKey: skillIcons[skillData.type],  // 使用技能图标
+            level: skillData.level,
+            color: skillColors[skillData.type] || 0x00FFFF,
+            name: config.NAME
+        });
     });
   }
 

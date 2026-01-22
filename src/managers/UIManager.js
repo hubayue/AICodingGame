@@ -1,14 +1,22 @@
 /**
- * UIManager 类 - 重构版本
+ * UIManager 类 - V2 重构版本
  * 
  * 管理游戏中所有的 UI 元素显示和更新。
- * 现在使用新的组件化 UI 系统。
+ * 集成了仙侠风格的 HUD 组件系统。
  */
 
 import { GameConfig } from '../config.js';
 import { UITheme } from '../ui/core/UITheme.js';
-import { HUDLabel } from '../ui/hud/HUDLabel.js';
 import { GameOverPanel } from '../ui/panels/GameOverPanel.js';
+
+// 新 HUD 组件
+import { ExperienceBar } from '../ui/hud/ExperienceBar.js';
+import { HealthBarSystem } from '../ui/hud/HealthBarSystem.js';
+import { DashIndicator } from '../ui/hud/DashIndicator.js';
+import { ScrollStatsFrame } from '../ui/hud/ScrollStatsFrame.js';
+import { SpiritStoneSlot } from '../ui/hud/SpiritStoneSlot.js';
+import { SkillSlotPanel } from '../ui/hud/SkillSlotPanel.js';
+import { DamageVignette } from '../ui/hud/DamageVignette.js';
 
 export class UIManager {
     /**
@@ -18,6 +26,7 @@ export class UIManager {
     constructor(scene) {
         this.scene = scene;
         this.isGameOverShown = false;
+        this.spiritStones = 0;
 
         // 创建 UI 元素
         this.createUI();
@@ -29,50 +38,85 @@ export class UIManager {
     createUI() {
         const padding = UITheme.SPACING.PADDING_MD;
 
-        // 生命值文本（左上角）
-        this.healthLabel = new HUDLabel(this.scene, padding, padding, {
-            prefix: '生命: ',
-            initialValue: '100',
-            align: 'left'
+        // ========== 左上角：血条 ==========
+        
+        // 玉石血条
+        this.healthBar = new HealthBarSystem(this.scene, padding, padding, {
+            width: 200,
+            height: 24,
+            maxHealth: GameConfig.PLAYER.MAX_HEALTH
         });
 
-        // 击杀数文本（右上角）
-        this.killLabel = new HUDLabel(
+        // ========== 右上角：卷轴统计框 ==========
+        
+        this.scrollStats = new ScrollStatsFrame(
             this.scene,
-            GameConfig.CANVAS_WIDTH - padding,
-            padding,
+            GameConfig.CANVAS_WIDTH - 100,
+            60,
             {
-                prefix: '击杀: ',
-                initialValue: '0',
-                align: 'right'
+                width: 180,
+                height: 90
             }
         );
 
-        // 时间文本（顶部中央）
-        this.timeLabel = new HUDLabel(
+        // ========== 右侧中间：灵石槽 ==========
+        
+        this.spiritStoneSlot = new SpiritStoneSlot(
             this.scene,
-            GameConfig.CANVAS_WIDTH / 2,
-            padding,
+            GameConfig.CANVAS_WIDTH - 50,
+            GameConfig.CANVAS_HEIGHT / 2,
             {
-                prefix: '时间: ',
-                initialValue: '0秒',
-                align: 'center'
+                width: 60,
+                height: 80,
+                useImage: true,  // 使用图片资源
+                imageKey: 'spirit_stone_slot'
             }
         );
 
-        // 等级文本（左下角）
-        this.levelLabel = new HUDLabel(
+        // ========== 左下角：技能槽位 ==========
+        
+        // 技能槽面板配置
+        const skillSlotSize = 56;
+        const skillSlotCount = 4;
+        
+        this.skillSlotPanel = new SkillSlotPanel(
             this.scene,
-            padding,
-            GameConfig.CANVAS_HEIGHT - padding - 20,
+            padding + 40,
+            GameConfig.CANVAS_HEIGHT - 150,
             {
-                prefix: '等级: ',
-                initialValue: '1',
-                align: 'left'
+                slotSize: skillSlotSize,
+                gap: 8,
+                count: skillSlotCount
             }
         );
 
-        // 游戏结束面板（预创建但隐藏）
+        // ========== 技能槽右边：冲刺指示器 ==========
+        // 位置：技能槽面板右侧偏移
+        const skillPanelWidth = skillSlotSize * 1.4 + skillSlotSize;  // 菱形布局宽度
+        const dashX = padding + 40 + skillPanelWidth + 30;  // 技能槽右边 30px
+        const dashY = GameConfig.CANVAS_HEIGHT - 150 + skillSlotSize * 0.7;  // 与技能槽中间对齐
+
+        this.dashIndicator = new DashIndicator(this.scene, dashX, dashY, {
+            maxCharges: 3,
+            iconSize: 24,
+            gap: 6
+        });
+
+        // ========== 底部：经验进度条 ==========
+        
+        this.experienceBar = new ExperienceBar(this.scene, {
+            height: 10,
+            yOffset: 15
+        });
+
+        // ========== 全屏特效：受伤滤镜 ==========
+        
+        this.damageVignette = new DamageVignette(this.scene, {
+            threshold: 0.3
+        });
+
+        // ========== 游戏结束面板 ==========
+        
         this.gameOverPanel = new GameOverPanel(this.scene);
     }
 
@@ -86,26 +130,105 @@ export class UIManager {
      * @param {number} nextLevelExp - 升级所需经验
      */
     update(health, kills, time, level = 1, exp = 0, nextLevelExp = 100) {
-        // 更新生命值显示
-        const healthValue = Math.max(0, Math.floor(health));
-        this.healthLabel.setValue(healthValue);
+        // 更新血条
+        this.healthBar.updateHealth(health, GameConfig.PLAYER.MAX_HEALTH);
 
-        // 生命值低时变红
-        if (healthValue <= 30) {
-            this.healthLabel.setColor(UITheme.COLORS.DANGER);
-        } else {
-            this.healthLabel.setColor(UITheme.COLORS.TEXT_LIGHT);
-        }
+        // 更新受伤滤镜
+        const healthPercent = health / GameConfig.PLAYER.MAX_HEALTH;
+        this.damageVignette.updateFromHealth(healthPercent);
 
-        // 更新击杀数显示
-        this.killLabel.setValue(kills);
+        // 更新统计框
+        this.scrollStats.updateStats(time, kills);
+        
+        // 根据击杀数更新境界
+        const realm = this.scrollStats.calculateRealm(kills);
+        this.scrollStats.updateRealm(realm);
 
-        // 更新时间显示（转换为秒）
-        const seconds = Math.floor(time / 1000);
-        this.timeLabel.setValue(`${seconds}秒`);
+        // 更新经验条
+        this.experienceBar.updateExp(exp, nextLevelExp);
+    }
 
-        // 更新等级显示
-        this.levelLabel.setValue(`${level} (EXP: ${exp}/${nextLevelExp})`);
+    /**
+     * 更新冲刺状态
+     * @param {object} state - { current, max }
+     */
+    updateDashState(state) {
+        this.dashIndicator.updateCharges(state);
+    }
+
+    /**
+     * 消耗冲刺（快捷方法）
+     */
+    consumeDash() {
+        this.dashIndicator.consumeCharge();
+    }
+
+    /**
+     * 恢复冲刺（快捷方法）
+     */
+    restoreDash() {
+        this.dashIndicator.restoreCharge();
+    }
+
+    /**
+     * 设置冲刺次数
+     * @param {number} charges
+     */
+    setDashCharges(charges) {
+        this.dashIndicator.setCharges(charges);
+    }
+
+    /**
+     * 添加灵石（带飞行动画）
+     * @param {number} amount - 增加数量
+     * @param {number} fromX - 屏幕 X 坐标
+     * @param {number} fromY - 屏幕 Y 坐标
+     */
+    addSpiritStones(amount, fromX, fromY) {
+        this.spiritStones += amount;
+        
+        // 播放飞行动画
+        this.spiritStoneSlot.playFlyInAnimation(fromX, fromY);
+        
+        // 延迟更新计数（等动画完成）
+        this.scene.time.delayedCall(500, () => {
+            this.spiritStoneSlot.updateCount(this.spiritStones);
+        });
+    }
+
+    /**
+     * 直接设置灵石数量（无动画）
+     * @param {number} count
+     */
+    setSpiritStones(count) {
+        this.spiritStones = count;
+        this.spiritStoneSlot.updateCount(count);
+    }
+
+    /**
+     * 设置技能槽位
+     * @param {number} slotIndex
+     * @param {object} skillData - { skillId, iconKey, level, color }
+     */
+    setSkillSlot(slotIndex, skillData) {
+        this.skillSlotPanel.setSkill(slotIndex, skillData);
+    }
+
+    /**
+     * 更新技能冷却
+     * @param {number} slotIndex
+     * @param {number} progress - 0-1
+     */
+    updateSkillCooldown(slotIndex, progress) {
+        this.skillSlotPanel.updateCooldown(slotIndex, progress);
+    }
+
+    /**
+     * 播放升级动效
+     * @returns {Promise}
+     */
+    playLevelUpEffect() {
+        return this.experienceBar.playLevelUpEffect();
     }
 
     /**
@@ -139,25 +262,32 @@ export class UIManager {
     destroy() {
         this.hideGameOver();
 
-        if (this.healthLabel) {
-            this.healthLabel.destroy();
-            this.healthLabel = null;
-        }
-        if (this.killLabel) {
-            this.killLabel.destroy();
-            this.killLabel = null;
-        }
-        if (this.timeLabel) {
-            this.timeLabel.destroy();
-            this.timeLabel = null;
-        }
-        if (this.levelLabel) {
-            this.levelLabel.destroy();
-            this.levelLabel = null;
-        }
-        if (this.gameOverPanel) {
-            this.gameOverPanel.destroy();
-            this.gameOverPanel = null;
-        }
+        // 销毁所有 HUD 组件
+        const components = [
+            this.healthBar,
+            this.dashIndicator,
+            this.scrollStats,
+            this.spiritStoneSlot,
+            this.skillSlotPanel,
+            this.experienceBar,
+            this.damageVignette,
+            this.gameOverPanel
+        ];
+
+        components.forEach(component => {
+            if (component && component.destroy) {
+                component.destroy();
+            }
+        });
+
+        // 清空引用
+        this.healthBar = null;
+        this.dashIndicator = null;
+        this.scrollStats = null;
+        this.spiritStoneSlot = null;
+        this.skillSlotPanel = null;
+        this.experienceBar = null;
+        this.damageVignette = null;
+        this.gameOverPanel = null;
     }
 }

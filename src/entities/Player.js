@@ -28,10 +28,15 @@ export class Player {
 
     // 冲刺状态
     this.isDashing = false;
-    this.lastDashTime = 0;
     this.dashEndTime = 0;
     this.dashDirection = new Phaser.Math.Vector2(0, 0);
     this.lastGhostTime = 0;
+    
+    // 冲刺充能系统
+    this.maxDashCharges = 3;
+    this.dashCharges = this.maxDashCharges;
+    this.dashCooldowns = [0, 0, 0]; // 每个充能的剩余冷却时间
+    this.dashCooldownDuration = GameConfig.PLAYER.DASH_COOLDOWN;
     
     // 创建精灵
     // this.sprite = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, GameConfig.PLAYER.COLOR);
@@ -197,8 +202,11 @@ export class Player {
    * 处理冲刺输入和启动
    */
   handleDash(time, dashKey, cursors, wasd) {
-      // 检查冷却
-      if (time - this.lastDashTime < GameConfig.PLAYER.DASH_COOLDOWN) {
+      // 更新冲刺充能冷却
+      this.updateDashCooldowns(time);
+
+      // 检查是否有可用充能
+      if (this.dashCharges <= 0) {
           return;
       }
 
@@ -225,9 +233,11 @@ export class Player {
           this.dashDirection.x = velocityX / length;
           this.dashDirection.y = velocityY / length;
 
+          // 消耗一个冲刺充能
+          this.consumeDashCharge(time);
+
           // 开始冲刺
           this.isDashing = true;
-          this.lastDashTime = time;
           this.dashEndTime = time + GameConfig.PLAYER.DASH_DURATION;
           
           // 设置冲刺速度
@@ -238,7 +248,47 @@ export class Player {
 
           // 开启无敌
           this.isInvincible = true;
-          this.invincibilityTimer = this.dashEndTime; // 冲刺结束时取消无敌（或者保持一小段时间）
+          this.invincibilityTimer = this.dashEndTime;
+      }
+  }
+
+  /**
+   * 消耗一个冲刺充能
+   */
+  consumeDashCharge(time) {
+      if (this.dashCharges > 0) {
+          this.dashCharges--;
+          
+          // 找到第一个空闲的冷却槽位
+          for (let i = 0; i < this.dashCooldowns.length; i++) {
+              if (this.dashCooldowns[i] <= 0) {
+                  this.dashCooldowns[i] = time + this.dashCooldownDuration;
+                  break;
+              }
+          }
+          
+          // 通知 UIManager
+          if (this.scene.uiManager) {
+              this.scene.uiManager.consumeDash();
+          }
+      }
+  }
+
+  /**
+   * 更新冲刺充能冷却
+   */
+  updateDashCooldowns(time) {
+      for (let i = 0; i < this.dashCooldowns.length; i++) {
+          if (this.dashCooldowns[i] > 0 && time >= this.dashCooldowns[i]) {
+              // 冷却完成，恢复充能
+              this.dashCooldowns[i] = 0;
+              this.dashCharges = Math.min(this.dashCharges + 1, this.maxDashCharges);
+              
+              // 通知 UIManager
+              if (this.scene.uiManager) {
+                  this.scene.uiManager.restoreDash();
+              }
+          }
       }
   }
 

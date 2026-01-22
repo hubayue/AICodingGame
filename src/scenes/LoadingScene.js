@@ -133,6 +133,14 @@ export class LoadingScene extends Phaser.Scene {
         this.load.spritesheet('flying_sword', 'assets/images/flying_sword.png', { frameWidth: 148, frameHeight: 440 });
         this.load.spritesheet('poison_dart', 'assets/images/Du.png', { frameWidth: 512, frameHeight: 214 });
         this.load.spritesheet('fireball', 'assets/images/huoqiu.png', { frameWidth: 512, frameHeight: 358 });
+        
+        // HUD UI 资源
+        this.load.image('spirit_stone_slot', 'assets/images/battle_SpriteStone1.png');
+        
+        // 技能图标
+        this.load.image('skill_metal', 'assets/images/TalentIcon1.png');  // 飞剑术
+        this.load.image('skill_wood', 'assets/images/TalentIcon2.png');   // 毒镖
+        this.load.image('skill_fire', 'assets/images/TalentIcon3.png');   // 火球术
     }
 
     create() {
