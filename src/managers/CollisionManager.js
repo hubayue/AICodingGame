@@ -284,6 +284,11 @@ export class CollisionManager {
       return;
     }
     
+    // 播放怪物攻击动画
+    if (enemy.playAttackAnimation) {
+      enemy.playAttackAnimation();
+    }
+    
     // 对玩家造成伤害
     player.takeDamage(GameConfig.ENEMY.DAMAGE, time);
     

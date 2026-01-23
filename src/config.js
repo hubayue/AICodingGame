@@ -27,7 +27,7 @@ export const GameConfig = {
     SPEED: 80,                     // 移动速度（像素/秒）
     HEALTH: 30,                    // 生命值
     DAMAGE: 5,                     // 伤害值
-    RADIUS: 12,                    // 碰撞半径（像素）
+    RADIUS: 30,                    // 碰撞半径（像素）- 匹配 Spine 动画大小
     COLOR: 0xe74c3c,               // 颜色（红色）
     KNOCKBACK_DISTANCE: 20,        // 击退距离（像素）
     SPAWN_DISTANCE: 50,            // 生成距离（屏幕边缘外）

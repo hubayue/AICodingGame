@@ -1,6 +1,7 @@
 /**
  * Enemy 类
  * 表示追击玩家的敌对妖兽单位
+ * 使用 Spine 骨骼动画
  */
 
 import { GameConfig } from '../config.js';
@@ -33,37 +34,84 @@ export class Enemy {
     this.isBeingKnockedBack = false;
     this.knockbackEndTime = 0;
     
-    // 创建精灵
-    // this.sprite = scene.add.circle(x, y, GameConfig.ENEMY.RADIUS, GameConfig.ENEMY.COLOR);
-    this.sprite = scene.physics.add.sprite(x, y, 'enemy_run');
+    // ========== Spine 角色创建 ==========
+    this.spineScale = 1; // Spine 缩放比例
+    this.spineObject = scene.add.spine(x, y, 'monster_spine', 'run', true);
+    this.spineObject.setScale(this.spineScale);
     
-    // 调整大小 (原图很大 800x516)
-    // 目标高度大约 60 像素
-    const targetHeight = 60;
-    const scale = targetHeight / this.sprite.height;
-    this.sprite.setScale(scale);
+    // 设置动画混合时间（使动画切换更平滑）
+    this.spineObject.setMix('run', 'attack1', 0.1);
+    this.spineObject.setMix('attack1', 'run', 0.2);
+    this.spineObject.setMix('run', 'hit2', 0.1);
+    this.spineObject.setMix('hit2', 'run', 0.2);
+    this.spineObject.setMix('run', 'die', 0.1);
+    this.spineObject.setMix('attack1', 'die', 0.1);
+    this.spineObject.setMix('hit2', 'die', 0.1);
     
-    // 设置锚点为底部中心，确保不同动画切换时脚底对齐
-    this.sprite.setOrigin(0.5, 1);
+    // 创建不可见的物理容器（用于碰撞检测）
+    this.physicsContainer = scene.add.circle(x, y, GameConfig.ENEMY.RADIUS, 0x000000, 0);
+    scene.physics.add.existing(this.physicsContainer);
+    this.physicsContainer.body.setCircle(GameConfig.ENEMY.RADIUS);
     
-    // 播放跑步动画
-    this.sprite.play('enemy_run');
+    // 为了兼容现有代码，创建一个 sprite 代理对象
+    this.sprite = this.physicsContainer;
     
-    // scene.physics.add.existing(this.sprite);
-    // 设定碰撞半径 (保持 GameConfig 的数值，反向计算需要的 unscaled radius)
-    const unscaledRadius = GameConfig.ENEMY.RADIUS / scale;
-    // 碰撞体底部对齐
-    const offsetX = (this.sprite.width - unscaledRadius * 2) / 2;
-    const offsetY = this.sprite.height - unscaledRadius * 2;
+    // 动画状态
+    this.currentAnimation = 'run';
+    this.isAttacking = false;
+    this.isDead = false;
+    this.isHit = false; // 受击动画播放中
+    this.facingRight = true; // 默认朝右
     
-    this.sprite.body.setCircle(unscaledRadius, offsetX, offsetY);
+    // 监听动画完成事件
+    this.spineObject.on('complete', (entry) => {
+      if (entry.animation.name === 'attack1') {
+        this.isAttacking = false;
+        // 恢复跑步动画
+        if (!this.isDead) {
+          this.playSpineAnimation('run', true);
+        }
+      } else if (entry.animation.name === 'hit2') {
+        this.isHit = false;
+        // 恢复跑步动画
+        if (!this.isDead && !this.isAttacking) {
+          this.playSpineAnimation('run', true);
+        }
+      } else if (entry.animation.name === 'die') {
+        // 死亡动画完成后销毁
+        this.destroy();
+      }
+    });
+  }
+  
+  /**
+   * 播放 Spine 动画
+   * @param {string} animName - 动画名称 (run, attack1, hit2, die)
+   * @param {boolean} loop - 是否循环播放
+   */
+  playSpineAnimation(animName, loop = true) {
+    if (this.currentAnimation === animName && animName !== 'attack1' && animName !== 'hit2') {
+      return; // 避免重复设置相同动画
+    }
+    
+    this.currentAnimation = animName;
+    this.spineObject.play(animName, loop);
+  }
+  
+  /**
+   * 同步 Spine 对象位置到物理容器
+   */
+  syncSpinePosition() {
+    if (this.spineObject && this.physicsContainer) {
+      this.spineObject.setPosition(this.physicsContainer.x, this.physicsContainer.y);
+    }
   }
   
   /**
    * 检查敌人是否存活/活跃
    */
   get active() {
-      return this.sprite && this.sprite.active;
+    return this.physicsContainer && this.physicsContainer.active && !this.isDead;
   }
   
   /**
@@ -74,7 +122,10 @@ export class Enemy {
    */
   update(playerX, playerY, time) {
     // 如果死亡或未激活，不更新
-    if (this.health <= 0 || !this.active) return;
+    if (this.isDead || !this.active) return;
+
+    // 同步 Spine 位置
+    this.syncSpinePosition();
 
     // 如果正在被击退，检查击退是否结束
     if (this.isBeingKnockedBack) {
@@ -86,34 +137,57 @@ export class Enemy {
       }
     }
     
+    // 如果正在播放受击动画，不追击
+    if (this.isHit) {
+      this.physicsContainer.body.setVelocity(0, 0);
+      return;
+    }
+    
     const PhaserLib = getPhaser();
     
     // 计算追击玩家的角度
     const angle = PhaserLib.Math.Angle.Between(
-      this.sprite.x, this.sprite.y,
+      this.physicsContainer.x, this.physicsContainer.y,
       playerX, playerY
     );
     
     // 设置速度向量
-    this.sprite.body.setVelocity(
+    this.physicsContainer.body.setVelocity(
       Math.cos(angle) * GameConfig.ENEMY.SPEED,
       Math.sin(angle) * GameConfig.ENEMY.SPEED
     );
     
-    // 面向处理
-    if (this.sprite.body.velocity.x > 0) {
-        this.sprite.setFlipX(false); // 向右移动，不翻转 (原图朝右)
-    } else if (this.sprite.body.velocity.x < 0) {
-        this.sprite.setFlipX(true); // 向左移动，翻转 (原图朝右)
+    // 面向处理：根据移动方向翻转
+    const velocityX = this.physicsContainer.body.velocity.x;
+    if (velocityX > 0 && !this.facingRight) {
+      // 向右移动，不翻转
+      this.spineObject.setScale(this.spineScale, this.spineScale);
+      this.facingRight = true;
+    } else if (velocityX < 0 && this.facingRight) {
+      // 向左移动，翻转
+      this.spineObject.setScale(-this.spineScale, this.spineScale);
+      this.facingRight = false;
     }
 
     // Y-Sorting
-    this.sprite.setDepth(this.sprite.y);
+    this.spineObject.setDepth(this.physicsContainer.y);
 
     // 确保跑步动画循环播放 (防止被其他状态打断后未恢复)
-    if (!this.isBeingKnockedBack && this.health > 0) {
-        this.sprite.play('enemy_run', true);
+    if (!this.isBeingKnockedBack && !this.isAttacking && !this.isHit && !this.isDead) {
+      if (this.currentAnimation !== 'run') {
+        this.playSpineAnimation('run', true);
+      }
     }
+  }
+  
+  /**
+   * 播放攻击动画
+   */
+  playAttackAnimation() {
+    if (this.isDead || this.isAttacking) return;
+    
+    this.isAttacking = true;
+    this.playSpineAnimation('attack1', false);
   }
   
   /**
@@ -123,44 +197,68 @@ export class Enemy {
    */
   takeDamage(amount) {
     // 如果已经死亡，不再受到伤害
-    if (this.health <= 0) return false;
+    if (this.isDead) return false;
 
     this.health -= amount;
     
-    // 受击闪白效果
-    // 纯色图片 setTint(0xffffff) 可能不会变白，因为 tint 是乘法混合
-    // 使用 setTintFill(0xffffff) 可以强制填充白色
-    this.sprite.setTintFill(0xffffff);
-    this.scene.time.delayedCall(100, () => {
-        if (this.sprite && this.sprite.active) {
-            this.sprite.clearTint();
-        }
-    });
-
     if (this.health <= 0) {
+      // 直接播放死亡动画，不播放受击动画
       this.playDeathAnimation();
       return true; // 返回是否被击杀
     }
+    
+    // 播放受击动画
+    this.playHitAnimation();
+    
     return false;
+  }
+  
+  /**
+   * 播放受击动画
+   */
+  playHitAnimation() {
+    if (this.isDead) return;
+    
+    this.isHit = true;
+    this.playSpineAnimation('hit2', false);
+    
+    // 受击闪白效果 - Spine 对象使用 tint
+    if (this.spineObject) {
+      // Spine 对象的 tint 可能需要不同处理
+      // 简单起见，使用 alpha 闪烁
+      this.scene.tweens.add({
+        targets: this.spineObject,
+        alpha: 0.5,
+        duration: 50,
+        yoyo: true,
+        repeat: 1,
+        onComplete: () => {
+          if (this.spineObject) {
+            this.spineObject.alpha = 1;
+          }
+        }
+      });
+    }
   }
   
   /**
    * 播放死亡动画并销毁
    */
   playDeathAnimation() {
-      // 停止移动和碰撞
-      if (this.sprite.body) {
-          this.sprite.body.stop();
-          this.sprite.body.checkCollision.none = true;
-      }
-      
-      // 播放死亡动画
-      this.sprite.play('enemy_die');
-      
-      // 动画结束时销毁
-      this.sprite.once('animationcomplete', () => {
-          this.destroy();
-      });
+    if (this.isDead) return;
+    
+    this.isDead = true;
+    
+    // 停止移动和碰撞
+    if (this.physicsContainer && this.physicsContainer.body) {
+      this.physicsContainer.body.stop();
+      this.physicsContainer.body.checkCollision.none = true;
+    }
+    
+    // 播放死亡动画
+    this.playSpineAnimation('die', false);
+    
+    // 死亡动画完成后会在 complete 事件中调用 destroy
   }
   
   /**
@@ -175,12 +273,8 @@ export class Enemy {
     // 计算击退方向（远离来源）
     const angle = PhaserLib.Math.Angle.Between(
       fromX, fromY,
-      this.sprite.x, this.sprite.y
+      this.physicsContainer.x, this.physicsContainer.y
     );
-    
-    // 计算击退目标位置
-    const targetX = this.sprite.x + Math.cos(angle) * GameConfig.ENEMY.KNOCKBACK_DISTANCE;
-    const targetY = this.sprite.y + Math.sin(angle) * GameConfig.ENEMY.KNOCKBACK_DISTANCE;
     
     // 标记为击退状态
     this.isBeingKnockedBack = true;
@@ -188,7 +282,7 @@ export class Enemy {
     
     // 应用击退速度
     const knockbackSpeed = GameConfig.ENEMY.KNOCKBACK_DISTANCE / 0.2; // 200ms 内完成击退
-    this.sprite.body.setVelocity(
+    this.physicsContainer.body.setVelocity(
       Math.cos(angle) * knockbackSpeed,
       Math.sin(angle) * knockbackSpeed
     );
@@ -198,9 +292,14 @@ export class Enemy {
    * 销毁敌人
    */
   destroy() {
-    if (this.sprite) {
-        this.sprite.destroy();
-        this.sprite = null;
+    if (this.spineObject) {
+      this.spineObject.destroy();
+      this.spineObject = null;
     }
+    if (this.physicsContainer) {
+      this.physicsContainer.destroy();
+      this.physicsContainer = null;
+    }
+    this.sprite = null;
   }
 }

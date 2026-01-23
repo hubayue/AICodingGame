@@ -115,6 +115,9 @@ export class LoadingScene extends Phaser.Scene {
         // 玩家 Spine 动画 (Phaser 3.55.2 SpinePlugin 语法)
         this.load.spine('hero_spine', 'assets/Spine/Hero/guanyu.json', 'assets/Spine/Hero/guanyu.atlas', true);
         
+        // 怪物 Spine 动画
+        this.load.spine('monster_spine', 'assets/Spine/NormalMonster/Lang2.json', 'assets/Spine/NormalMonster/Lang2.atlas', true);
+        
         // 出生特效
         this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
             frameWidth: 200,
