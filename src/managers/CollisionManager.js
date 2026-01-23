@@ -59,7 +59,8 @@ export class CollisionManager {
    */
   checkProjectileEnemyCollisions(time) {
     const projectiles = this.projectileManager.projectiles;
-    const enemies = this.enemyManager.enemies;
+    // 获取所有敌人（包括精英怪）
+    const enemies = this.enemyManager.getEnemies();
     
     // 遍历所有弹幕和敌人，检测碰撞
     for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -71,6 +72,8 @@ export class CollisionManager {
       
       for (let j = enemies.length - 1; j >= 0; j--) {
         const enemy = enemies[j];
+        
+        if (!enemy.active) continue;
         
         // 使用 Phaser 的碰撞检测
         if (this.scene.physics.overlap(projectile.sprite, enemy.sprite)) {
@@ -86,10 +89,12 @@ export class CollisionManager {
    * @param {number} time - 当前游戏时间
    */
   checkPlayerEnemyCollisions(time) {
-    const enemies = this.enemyManager.enemies;
+    // 获取所有敌人（包括精英怪）
+    const enemies = this.enemyManager.getEnemies();
     
     // 遍历所有敌人，检测与玩家的碰撞
     for (const enemy of enemies) {
+      if (!enemy.active) continue;
       if (this.scene.physics.overlap(this.player.sprite, enemy.sprite)) {
         this.handlePlayerEnemyCollision(this.player, enemy, time);
       }

@@ -119,8 +119,21 @@ export class EnemyManager {
       onComplete: () => warningText.destroy()
     });
     
-    // 屏幕边缘闪烁效果
-    this.scene.cameras.main.flash(300, 139, 0, 139, false); // 紫色闪烁
+    // 创建局部紫色光环特效（替代全屏闪烁）
+    const spawnRing = this.scene.add.circle(x, y, 20, 0x9b59b6, 0.6);
+    spawnRing.setDepth(y - 1);
+    
+    this.scene.tweens.add({
+      targets: spawnRing,
+      scale: 5,
+      alpha: 0,
+      duration: 500,
+      ease: 'Power2',
+      onComplete: () => spawnRing.destroy()
+    });
+    
+    // 轻微屏幕震动提示（替代全屏闪烁）
+    this.scene.cameras.main.shake(200, 0.003);
   }
   
   /**

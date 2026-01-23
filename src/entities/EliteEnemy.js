@@ -80,6 +80,14 @@ export class EliteEnemy {
     this.isHit = false; // 受击动画播放中
     this.facingRight = false; // 默认朝左（Spine动画默认朝向）
     
+    // 翻转冷却（防止疯狂翻转）
+    this.lastFlipTime = 0;
+    this.flipCooldown = 200; // 翻转冷却时间（毫秒）
+    
+    // 攻击距离控制
+    this.minAttackDistance = 50; // 最小攻击距离，保持这个距离不会重叠
+    this.attackRange = 70; // 攻击判定范围
+    
     // 动画速度控制
     this.normalAnimSpeed = 1.5;      // 正常移动动画速度
     this.teleportPrepAnimSpeed = 3.0; // 瞬移准备动画速度
@@ -204,25 +212,45 @@ export class EliteEnemy {
     // 计算分离力（避免与其他精英怪重叠）
     const separationForce = this.calculateSeparationForce();
     
-    // 设置速度向量（追击方向 + 分离力）
-    const baseVelX = Math.cos(angle) * this.config.SPEED;
-    const baseVelY = Math.sin(angle) * this.config.SPEED;
+    // 检查是否已经在攻击范围内
+    if (distanceToPlayer <= this.attackRange) {
+      // 在攻击范围内，停止移动并攻击
+      this.physicsContainer.body.setVelocity(0, 0);
+      
+      // 如果没有在攻击，发起攻击
+      if (!this.isAttacking) {
+        this.playAttackAnimation();
+      }
+    } else if (distanceToPlayer <= this.minAttackDistance + 20) {
+      // 太近了，只应用分离力，不追击
+      this.physicsContainer.body.setVelocity(
+        separationForce.x,
+        separationForce.y
+      );
+    } else {
+      // 设置速度向量（追击方向 + 分离力）
+      const baseVelX = Math.cos(angle) * this.config.SPEED;
+      const baseVelY = Math.sin(angle) * this.config.SPEED;
+      
+      this.physicsContainer.body.setVelocity(
+        baseVelX + separationForce.x,
+        baseVelY + separationForce.y
+      );
+    }
     
-    this.physicsContainer.body.setVelocity(
-      baseVelX + separationForce.x,
-      baseVelY + separationForce.y
-    );
-    
-    // 面向处理：根据移动方向翻转（Spine默认朝左）
-    const velocityX = this.physicsContainer.body.velocity.x;
-    if (velocityX > 0 && !this.facingRight) {
-      // 向右移动，翻转（因为默认朝左）
-      this.spineObject.setScale(-this.spineScale, this.spineScale);
-      this.facingRight = true;
-    } else if (velocityX < 0 && this.facingRight) {
-      // 向左移动，不翻转（默认朝左）
-      this.spineObject.setScale(this.spineScale, this.spineScale);
-      this.facingRight = false;
+    // 面向处理：基于玩家位置，并添加翻转冷却防止疯狂翻转
+    const shouldFaceRight = playerX > this.physicsContainer.x;
+    if (shouldFaceRight !== this.facingRight && time - this.lastFlipTime >= this.flipCooldown) {
+      if (shouldFaceRight) {
+        // 玩家在右边，翻转（因为默认朝左）
+        this.spineObject.setScale(-this.spineScale, this.spineScale);
+        this.facingRight = true;
+      } else {
+        // 玩家在左边，不翻转（默认朝左）
+        this.spineObject.setScale(this.spineScale, this.spineScale);
+        this.facingRight = false;
+      }
+      this.lastFlipTime = time;
     }
 
     // Y-Sorting
@@ -481,6 +509,14 @@ export class EliteEnemy {
     
     this.isAttacking = true;
     this.playSpineAnimation('gj', false);
+    
+    // 安全超时：如果动画完成事件没有触发，强制重置攻击状态
+    this.scene.time.delayedCall(1000, () => {
+      if (this.isAttacking && !this.isDead) {
+        this.isAttacking = false;
+        this.playSpineAnimation('yd', true);
+      }
+    });
   }
   
   /**
@@ -530,6 +566,16 @@ export class EliteEnemy {
         }
       });
     }
+    
+    // 安全超时：如果动画完成事件没有触发，强制重置受击状态
+    this.scene.time.delayedCall(500, () => {
+      if (this.isHit && !this.isDead) {
+        this.isHit = false;
+        if (!this.isAttacking) {
+          this.playSpineAnimation('yd', true);
+        }
+      }
+    });
   }
   
   /**

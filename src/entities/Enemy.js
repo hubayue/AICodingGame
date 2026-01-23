@@ -63,6 +63,14 @@ export class Enemy {
     this.isHit = false; // 受击动画播放中
     this.facingRight = true; // 默认朝右
     
+    // 翻转冷却（防止疯狂翻转）
+    this.lastFlipTime = 0;
+    this.flipCooldown = 200; // 翻转冷却时间（毫秒）
+    
+    // 攻击距离控制
+    this.minAttackDistance = 35; // 最小攻击距离，保持这个距离不会重叠
+    this.attackRange = 50; // 攻击判定范围
+    
     // 监听动画完成事件
     this.spineObject.on('complete', (entry) => {
       if (entry.animation.name === 'attack1') {
@@ -145,28 +153,51 @@ export class Enemy {
     
     const PhaserLib = getPhaser();
     
+    // 计算与玩家的距离
+    const distanceToPlayer = PhaserLib.Math.Distance.Between(
+      this.physicsContainer.x, this.physicsContainer.y,
+      playerX, playerY
+    );
+    
     // 计算追击玩家的角度
     const angle = PhaserLib.Math.Angle.Between(
       this.physicsContainer.x, this.physicsContainer.y,
       playerX, playerY
     );
     
-    // 设置速度向量
-    this.physicsContainer.body.setVelocity(
-      Math.cos(angle) * GameConfig.ENEMY.SPEED,
-      Math.sin(angle) * GameConfig.ENEMY.SPEED
-    );
+    // 检查是否已经在攻击范围内
+    if (distanceToPlayer <= this.attackRange) {
+      // 在攻击范围内，停止移动并攻击
+      this.physicsContainer.body.setVelocity(0, 0);
+      
+      // 如果没有在攻击，发起攻击
+      if (!this.isAttacking) {
+        this.playAttackAnimation();
+      }
+    } else if (distanceToPlayer > this.minAttackDistance) {
+      // 追击玩家
+      this.physicsContainer.body.setVelocity(
+        Math.cos(angle) * GameConfig.ENEMY.SPEED,
+        Math.sin(angle) * GameConfig.ENEMY.SPEED
+      );
+    } else {
+      // 太近了，停止移动
+      this.physicsContainer.body.setVelocity(0, 0);
+    }
     
-    // 面向处理：根据移动方向翻转
-    const velocityX = this.physicsContainer.body.velocity.x;
-    if (velocityX > 0 && !this.facingRight) {
-      // 向右移动，不翻转
-      this.spineObject.setScale(this.spineScale, this.spineScale);
-      this.facingRight = true;
-    } else if (velocityX < 0 && this.facingRight) {
-      // 向左移动，翻转
-      this.spineObject.setScale(-this.spineScale, this.spineScale);
-      this.facingRight = false;
+    // 面向处理：基于玩家位置，并添加翻转冷却防止疯狂翻转
+    const shouldFaceRight = playerX > this.physicsContainer.x;
+    if (shouldFaceRight !== this.facingRight && time - this.lastFlipTime >= this.flipCooldown) {
+      if (shouldFaceRight) {
+        // 玩家在右边，不翻转（默认朝右）
+        this.spineObject.setScale(this.spineScale, this.spineScale);
+        this.facingRight = true;
+      } else {
+        // 玩家在左边，翻转
+        this.spineObject.setScale(-this.spineScale, this.spineScale);
+        this.facingRight = false;
+      }
+      this.lastFlipTime = time;
     }
 
     // Y-Sorting

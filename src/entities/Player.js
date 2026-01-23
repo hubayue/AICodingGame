@@ -424,6 +424,7 @@ export class Player {
       const enemies = this.scene.enemyManager.getEnemies();
       const range = 120; // 攻击距离
       const damage = 25; // 基础伤害
+      const time = this.scene.time.now; // 获取当前时间
       
       // 屏幕震动
       this.scene.cameras.main.shake(50, 0.005);
@@ -435,16 +436,20 @@ export class Player {
               enemy.sprite.x, enemy.sprite.y
           );
           if (dist < range) {
-              // 判定方向：必须在角色前方扇形区域? 简单起见，圆形判定
-              // 击退
-              const angle = Phaser.Math.Angle.Between(
-                  this.physicsContainer.x, this.physicsContainer.y, 
-                  enemy.sprite.x, enemy.sprite.y
-              );
-              enemy.sprite.body.setVelocity(
-                  Math.cos(angle) * 400,
-                  Math.sin(angle) * 400
-              );
+              // 使用 knockback 方法击退（同时支持普通怪和精英怪）
+              if (enemy.knockback) {
+                  enemy.knockback(this.physicsContainer.x, this.physicsContainer.y, time);
+              } else {
+                  // 后备方案：直接设置速度
+                  const angle = Phaser.Math.Angle.Between(
+                      this.physicsContainer.x, this.physicsContainer.y, 
+                      enemy.sprite.x, enemy.sprite.y
+                  );
+                  enemy.sprite.body.setVelocity(
+                      Math.cos(angle) * 400,
+                      Math.sin(angle) * 400
+                  );
+              }
               
               const isKilled = enemy.takeDamage(damage);
               
