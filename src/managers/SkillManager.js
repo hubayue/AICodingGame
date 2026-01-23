@@ -1,3 +1,10 @@
+/**
+ * SkillManager - 主动技能管理器
+ * 
+ * 管理玩家的主动技能解锁、CD和释放
+ * 技能通过键位主动触发，而不是自动释放
+ */
+
 import { GameConfig } from '../config.js';
 
 export class SkillManager {
@@ -11,8 +18,19 @@ export class SkillManager {
         this.player = player;
         this.projectileManager = projectileManager;
 
-        this.activeSkills = new Map(); // id -> skill data
-        this.cooldowns = new Map(); // id -> next fire time
+        // 技能槽位状态 (keyCode -> SkillSlotState)
+        this.slots = new Map([
+            ['Q', { skillId: null, level: 0, cooldownEnd: 0 }],
+            ['E', { skillId: null, level: 0, cooldownEnd: 0 }],
+            ['R', { skillId: null, level: 0, cooldownEnd: 0 }]
+        ]);
+        
+        // 技能ID到键位的映射
+        this.skillToKey = new Map([
+            ['flying_sword', 'Q'],
+            ['fireball', 'E'],
+            ['poison_dart', 'R']
+        ]);
         
         // Tags for synergy check
         this.tags = {
@@ -25,84 +43,386 @@ export class SkillManager {
         
         // Active Synergies
         this.synergies = new Set();
-
-        // Initialize with basic skill (Metal: Flying Sword) as starter? 
-        // Or keep the default basic attack separate?
-        // Let's replace basic attack with 'Flying Sword' logic eventually.
-        // For now, we can add skills via `addSkill`.
     }
 
     /**
-     * Add a skill to the player
+     * 解锁或升级技能
      * @param {string} skillId 
+     * @returns {boolean} 是否成功
      */
-    addSkill(skillId) {
+    unlockSkill(skillId) {
+        const keyCode = this.skillToKey.get(skillId);
+        if (!keyCode) {
+            console.warn(`SkillManager: 未知技能ID ${skillId}`);
+            return false;
+        }
+        
+        const slot = this.slots.get(keyCode);
+        if (!slot) return false;
+        
+        // 查找技能配置
         let skillConfig = null;
-        let type = '';
-
-        // Find config based on ID
+        let skillType = '';
         for (const [key, conf] of Object.entries(GameConfig.SKILLS)) {
             if (conf.ID === skillId) {
                 skillConfig = conf;
-                type = key.toLowerCase();
+                skillType = key.toLowerCase();
                 break;
             }
         }
-
+        
         if (!skillConfig) {
-            console.warn(`Skill ${skillId} not found!`);
-            return;
+            console.warn(`SkillManager: 技能配置不存在 ${skillId}`);
+            return false;
         }
-
-        // Add to active skills
-        if (!this.activeSkills.has(skillId)) {
-            this.activeSkills.set(skillId, {
-                config: skillConfig,
-                level: 1,
-                type: type
-            });
-            this.tags[type] = true;
-            this.cooldowns.set(skillId, 0);
-            console.log(`Learned skill: ${skillConfig.NAME}`);
+        
+        if (slot.skillId === null) {
+            // 首次解锁
+            slot.skillId = skillId;
+            slot.level = 1;
+            slot.cooldownEnd = 0;
+            this.tags[skillType] = true;
+            console.log(`解锁技能: ${skillConfig.NAME} (${keyCode}键)`);
             
-            // Check synergies
+            // 通知UI更新
+            this.notifyUIUpdate(keyCode);
+            
+            // 检查融合技
             this.checkSynergies();
         } else {
-            // Upgrade logic (increase level, damage, etc.)
-            const skill = this.activeSkills.get(skillId);
-            skill.level++;
-            console.log(`Upgraded skill: ${skillConfig.NAME} to level ${skill.level}`);
+            // 升级
+            slot.level++;
+            console.log(`升级技能: ${skillConfig.NAME} 至 ${slot.level} 级`);
+            
+            // 通知UI更新
+            this.notifyUIUpdate(keyCode);
         }
+        
+        return true;
+    }
+    
+    /**
+     * 通知UI更新技能槽位
+     * @param {string} keyCode 
+     */
+    notifyUIUpdate(keyCode) {
+        if (!this.scene.uiManager) return;
+        
+        const slot = this.slots.get(keyCode);
+        if (!slot || !slot.skillId) return;
+        
+        // 查找技能配置
+        let skillConfig = null;
+        for (const [key, conf] of Object.entries(GameConfig.SKILLS)) {
+            if (conf.ID === slot.skillId) {
+                skillConfig = conf;
+                break;
+            }
+        }
+        
+        if (!skillConfig) return;
+        
+        // 获取槽位索引 (Q=0, E=1, R=2, 假设第4个是冲刺)
+        const slotIndex = { 'Q': 0, 'E': 1, 'R': 2 }[keyCode];
+        if (slotIndex === undefined) return;
+        
+        // 获取技能图标key
+        const iconKeyMap = {
+            'flying_sword': 'skill_metal',
+            'fireball': 'skill_fire',
+            'poison_dart': 'skill_wood'
+        };
+        
+        this.scene.uiManager.setSkill(slotIndex, {
+            skillId: slot.skillId,
+            iconKey: iconKeyMap[slot.skillId],
+            level: slot.level,
+            color: skillConfig.COLOR
+        });
     }
 
     /**
-     * 获取 N 个随机技能选项
-     * 优先返回已拥有技能的升级选项，然后是新技能
+     * 检查技能是否已解锁
+     * @param {string} keyCode 
+     */
+    hasSkill(keyCode) {
+        const slot = this.slots.get(keyCode);
+        return slot && slot.skillId !== null;
+    }
+    
+    /**
+     * 获取技能等级
+     * @param {string} skillId 
+     */
+    getSkillLevel(skillId) {
+        const keyCode = this.skillToKey.get(skillId);
+        if (!keyCode) return 0;
+        
+        const slot = this.slots.get(keyCode);
+        return slot ? slot.level : 0;
+    }
+
+    /**
+     * 主动释放技能
+     * @param {string} keyCode - 'Q', 'E', 'R'
+     * @param {number} time - 当前游戏时间
+     * @param {number} targetX - 目标X坐标
+     * @param {number} targetY - 目标Y坐标
+     * @returns {boolean} 是否成功释放
+     */
+    castSkill(keyCode, time, targetX, targetY) {
+        const slot = this.slots.get(keyCode);
+        
+        // 检查技能是否解锁
+        if (!slot || slot.skillId === null) {
+            return false;
+        }
+        
+        // 检查CD
+        if (time < slot.cooldownEnd) {
+            return false;
+        }
+        
+        // 检查玩家状态
+        if (this.player.isDead || this.player.isHurt) {
+            return false;
+        }
+        
+        // 查找技能配置
+        let skillConfig = null;
+        for (const [key, conf] of Object.entries(GameConfig.SKILLS)) {
+            if (conf.ID === slot.skillId) {
+                skillConfig = conf;
+                break;
+            }
+        }
+        
+        if (!skillConfig) return false;
+        
+        // 执行技能
+        this.executeSkill(slot.skillId, slot.level, skillConfig, targetX, targetY);
+        
+        // 设置CD
+        slot.cooldownEnd = time + skillConfig.COOLDOWN;
+        
+        return true;
+    }
+    
+    /**
+     * 执行技能逻辑
+     */
+    executeSkill(skillId, level, config, targetX, targetY) {
+        const playerX = this.player.physicsContainer.x;
+        const playerY = this.player.physicsContainer.y;
+        
+        switch (skillId) {
+            case 'flying_sword':
+                this.castFlyingSword(level, config, playerX, playerY, targetX, targetY);
+                break;
+            case 'fireball':
+                this.castFireball(level, config, playerX, playerY, targetX, targetY);
+                break;
+            case 'poison_dart':
+                this.castPoisonDart(level, config, playerX, playerY, targetX, targetY);
+                break;
+        }
+        
+        // 播放攻击动画（可选，技能可以不打断移动）
+        // this.player.playSpineAnimation('attack', false);
+    }
+    
+    /**
+     * 释放飞剑术
+     */
+    castFlyingSword(level, config, playerX, playerY, targetX, targetY) {
+        try {
+            // 根据等级获取配置
+            const levelConfig = config.LEVELS ? config.LEVELS[level] : null;
+            
+            if (!levelConfig) {
+                console.warn(`SkillManager: 飞剑术 Lv${level} 配置未找到，使用默认值`);
+            }
+            
+            const pierce = levelConfig ? levelConfig.pierce : true;
+            const pierceCount = levelConfig ? (levelConfig.pierceCount || 1) : 3; // 修复可能的 undefined
+            const tracking = levelConfig ? (levelConfig.tracking || false) : false;
+            const trackingCount = levelConfig ? (levelConfig.trackingCount || 0) : 0;
+            const multishot = levelConfig ? (levelConfig.multishot || 1) : 1;
+            const damageDecay = levelConfig ? (levelConfig.damageDecay || [1.0]) : [1.0];
+            
+            console.log(`释放飞剑术 Lv${level}: multishot=${multishot}, tracking=${tracking}`);
+            
+            // 计算基础角度
+            const baseAngle = Math.atan2(targetY - playerY, targetX - playerX);
+            
+            // 齐射角度偏移（Lv3 三弹）
+            const angleOffsets = multishot === 3 
+                ? [-15 * Math.PI / 180, 0, 15 * Math.PI / 180]
+                : [0];
+            
+            for (const offset of angleOffsets) {
+                const angle = baseAngle + offset;
+                const distance = 100; // 临时目标距离
+                const projTargetX = playerX + Math.cos(angle) * distance;
+                const projTargetY = playerY + Math.sin(angle) * distance;
+                
+                this.projectileManager.createSpineProjectile(
+                    playerX, playerY,
+                    projTargetX, projTargetY,
+                    {
+                        damage: config.DAMAGE,
+                        speed: config.SPEED,
+                        spineAsset: config.SPINE_ASSET,
+                        animName: config.ANIM_NAME,
+                        scale: config.SCALE,
+                        radius: config.RADIUS,
+                        rotationOffset: config.ROTATION_OFFSET,
+                        pierce: pierce,
+                        pierceCount: pierceCount,
+                        tracking: tracking,
+                        trackingCount: trackingCount,
+                        damageDecay: damageDecay,
+                        color: config.COLOR
+                    }
+                );
+            }
+        } catch (err) {
+            console.error('SkillManager: castFlyingSword 出错', err);
+        }
+    }
+    
+    /**
+     * 释放火球术
+     */
+    castFireball(level, config, playerX, playerY, targetX, targetY) {
+        let finalConfig = {
+            damage: config.DAMAGE,
+            speed: config.SPEED,
+            spineAsset: config.SPINE_ASSET,
+            animName: config.ANIM_NAME,
+            scale: config.SCALE,
+            radius: config.RADIUS,
+            rotationOffset: config.ROTATION_OFFSET,
+            explosionRadius: config.EXPLOSION_RADIUS,
+            color: config.COLOR,
+            pierce: false,
+            pierceCount: 1
+        };
+        
+        // 应用三昧真火融合技
+        if (this.synergies.has(GameConfig.SYNERGIES.SAMADHI_FIRE.ID)) {
+            const effect = GameConfig.SYNERGIES.SAMADHI_FIRE.EFFECT;
+            finalConfig.damage = Math.floor(config.DAMAGE * effect.DAMAGE_MULTIPLIER);
+            finalConfig.explosionRadius = Math.floor(config.EXPLOSION_RADIUS * effect.RADIUS_MULTIPLIER);
+            finalConfig.color = effect.COLOR;
+        }
+        
+        this.projectileManager.createSpineProjectile(
+            playerX, playerY,
+            targetX, targetY,
+            finalConfig
+        );
+    }
+    
+    /**
+     * 释放毒镖术
+     */
+    castPoisonDart(level, config, playerX, playerY, targetX, targetY) {
+        this.projectileManager.createSpineProjectile(
+            playerX, playerY,
+            targetX, targetY,
+            {
+                damage: config.DAMAGE,
+                speed: config.SPEED,
+                spineAsset: config.SPINE_ASSET,
+                animName: config.ANIM_NAME,
+                scale: config.SCALE,
+                radius: config.RADIUS,
+                rotationOffset: config.ROTATION_OFFSET,
+                poisonDuration: config.POISON_DURATION,
+                poisonDamage: config.POISON_DAMAGE,
+                color: config.COLOR,
+                pierce: false,
+                pierceCount: 1
+            }
+        );
+    }
+
+    /**
+     * 检查技能CD状态
+     * @param {string} keyCode 
+     * @returns {boolean} 是否就绪
+     */
+    isSkillReady(keyCode) {
+        const slot = this.slots.get(keyCode);
+        if (!slot || slot.skillId === null) return false;
+        
+        return this.scene.time.now >= slot.cooldownEnd;
+    }
+    
+    /**
+     * 获取剩余CD时间（毫秒）
+     * @param {string} keyCode 
+     */
+    getRemainingCooldown(keyCode) {
+        const slot = this.slots.get(keyCode);
+        if (!slot || slot.skillId === null) return 0;
+        
+        const remaining = slot.cooldownEnd - this.scene.time.now;
+        return Math.max(0, remaining);
+    }
+    
+    /**
+     * 获取CD进度 (0-1, 1=就绪)
+     * @param {string} keyCode 
+     */
+    getCooldownProgress(keyCode) {
+        const slot = this.slots.get(keyCode);
+        if (!slot || slot.skillId === null) return 1;
+        
+        // 查找技能配置获取总CD时间
+        let skillConfig = null;
+        for (const [key, conf] of Object.entries(GameConfig.SKILLS)) {
+            if (conf.ID === slot.skillId) {
+                skillConfig = conf;
+                break;
+            }
+        }
+        
+        if (!skillConfig) return 1;
+        
+        const totalCooldown = skillConfig.COOLDOWN;
+        const remaining = slot.cooldownEnd - this.scene.time.now;
+        
+        if (remaining <= 0) return 1;
+        
+        return 1 - (remaining / totalCooldown);
+    }
+
+    /**
+     * 获取随机技能选项（用于升级面板）
      * @param {number} count 
      */
     getRandomSkillOptions(count = 3) {
         const options = [];
         const allSkills = Object.values(GameConfig.SKILLS);
         
-        // 1. 获取所有可用技能（包括已拥有的和未拥有的）
-        // 暂时简单随机，不分权重
-        // TODO: 权重逻辑 (优先升级)
-        
         // 洗牌算法
         const shuffled = [...allSkills].sort(() => 0.5 - Math.random());
         
         for (let i = 0; i < Math.min(count, shuffled.length); i++) {
             const skillConfig = shuffled[i];
-            const currentSkill = this.activeSkills.get(skillConfig.ID);
+            const currentLevel = this.getSkillLevel(skillConfig.ID);
             
             options.push({
                 id: skillConfig.ID,
                 name: skillConfig.NAME,
-                description: currentSkill 
-                    ? `升级至 ${currentSkill.level + 1} 级` 
+                description: currentLevel > 0 
+                    ? `升级至 ${currentLevel + 1} 级` 
                     : "新技能",
                 color: skillConfig.COLOR,
-                isNew: !currentSkill
+                isNew: currentLevel === 0,
+                level: currentLevel
             });
         }
         
@@ -114,97 +434,46 @@ export class SkillManager {
      */
     checkSynergies() {
         for (const [key, syn] of Object.entries(GameConfig.SYNERGIES)) {
-            if (this.synergies.has(syn.ID)) continue; // Already activated
+            if (this.synergies.has(syn.ID)) continue;
 
-            // Check requirements
             const allReqsMet = syn.REQ.every(tag => this.tags[tag]);
             
             if (allReqsMet) {
                 this.synergies.add(syn.ID);
-                console.log(`Synergy Activated: ${syn.NAME}`);
-                // TODO: Show synergy activation UI
+                console.log(`融合技激活: ${syn.NAME}`);
             }
         }
     }
 
-    update(time, pointer) {
-        // Iterate through all active skills and fire if cooldown ready
-        for (const [id, skill] of this.activeSkills) {
-            // Check if cooldown exists, default to 0 if not
-            const nextFireTime = this.cooldowns.get(id) || 0;
+    /**
+     * 更新方法（每帧调用，用于更新UI）
+     * @param {number} time 
+     */
+    update(time) {
+        // 更新技能槽位CD显示
+        if (this.scene.uiManager && this.scene.uiManager.skillSlotPanel) {
+            const keyToIndex = { 'Q': 0, 'E': 1, 'R': 2 };
             
-            if (time >= nextFireTime) {
-                this.executeSkill(id, skill, time, pointer);
+            for (const [keyCode, slot] of this.slots) {
+                if (slot.skillId === null) continue;
+                
+                const slotIndex = keyToIndex[keyCode];
+                if (slotIndex === undefined) continue;
+                
+                const progress = this.getCooldownProgress(keyCode);
+                const remainingMs = this.getRemainingCooldown(keyCode);
+                
+                // 更新CD遮罩和倒计时
+                this.scene.uiManager.updateSkillCooldown(slotIndex, progress, remainingMs);
             }
         }
     }
-
-    executeSkill(id, skill, time, pointer) {
-        const config = skill.config;
-
-        switch (id) {
-            case GameConfig.SKILLS.METAL.ID:
-                this.fireFlyingSword(config, pointer);
-                break;
-            case GameConfig.SKILLS.FIRE.ID:
-                this.fireFireball(config, pointer);
-                break;
-            case GameConfig.SKILLS.WOOD.ID:
-                this.firePoisonDart(config, pointer);
-                break;
-        }
-
-        // Set next cooldown
-        this.cooldowns.set(id, time + config.COOLDOWN);
-    }
-
-    fireFlyingSword(config, pointer) {
-        // Similar to basic attack but with pierce and specific visual
-        let finalConfig = { ...config };
-        
-        // Removed Frozen Sword Synergy logic as it's no longer in config
-
-        this.projectileManager.createProjectile(
-            this.player.sprite.x,
-            this.player.sprite.y,
-            pointer.worldX,
-            pointer.worldY,
-            finalConfig
-        );
-    }
-
-    fireFireball(config, pointer) {
-        // Creates a fireball projectile
-        let finalConfig = { ...config };
-
-        // Apply Samadhi Fire Synergy
-        if (this.synergies.has(GameConfig.SYNERGIES.SAMADHI_FIRE.ID)) {
-            const effect = GameConfig.SYNERGIES.SAMADHI_FIRE.EFFECT;
-            finalConfig.DAMAGE = Math.floor(config.DAMAGE * effect.DAMAGE_MULTIPLIER);
-            finalConfig.EXPLOSION_RADIUS = Math.floor(config.EXPLOSION_RADIUS * effect.RADIUS_MULTIPLIER);
-            finalConfig.COLOR = effect.COLOR;
-            // Add shake params
-            finalConfig.SHAKE_INTENSITY = effect.SHAKE_INTENSITY;
-            finalConfig.SHAKE_DURATION = effect.SHAKE_DURATION;
-        }
-
-        this.projectileManager.createProjectile(
-            this.player.sprite.x,
-            this.player.sprite.y,
-            pointer.worldX,
-            pointer.worldY,
-            finalConfig
-        );
-    }
-
-    firePoisonDart(config, pointer) {
-        // Poison Dart: Projectile that applies poison
-        this.projectileManager.createProjectile(
-            this.player.sprite.x,
-            this.player.sprite.y,
-            pointer.worldX,
-            pointer.worldY,
-            config
-        );
+    
+    /**
+     * 兼容旧接口：添加技能
+     * @deprecated 使用 unlockSkill 代替
+     */
+    addSkill(skillId) {
+        return this.unlockSkill(skillId);
     }
 }

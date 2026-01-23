@@ -80,6 +80,23 @@ export class SkillSlotPanel extends UIComponent {
         // === CD 遮罩（从下往上） ===
         const cdMask = this.scene.add.graphics();
         slotContainer.add(cdMask);
+        
+        // === CD 倒计时文本 ===
+        const cdTimer = this.scene.add.text(
+            0, 0,
+            '',
+            {
+                fontFamily: 'Arial',
+                fontSize: '18px',
+                fontStyle: 'bold',
+                fill: '#FFFFFF',
+                stroke: '#000000',
+                strokeThickness: 3
+            }
+        );
+        cdTimer.setOrigin(0.5, 0.5);
+        cdTimer.setVisible(false);
+        slotContainer.add(cdTimer);
 
         // === 等级标签 ===
         const levelLabel = this.scene.add.text(
@@ -108,6 +125,7 @@ export class SkillSlotPanel extends UIComponent {
             bg: bgGraphics,
             icon: iconPlaceholder,
             cdMask: cdMask,
+            cdTimer: cdTimer,
             levelLabel: levelLabel,
             glowLayer: glowLayer,
             skillData: null,
@@ -398,6 +416,29 @@ export class SkillSlotPanel extends UIComponent {
                 slot.glowLayer.setScale(1);
             }
         });
+    }
+
+    /**
+     * 更新技能冷却倒计时显示
+     * @param {number} slotIndex
+     * @param {number} remainingMs - 剩余毫秒数
+     */
+    updateCooldownTimer(slotIndex, remainingMs) {
+        if (slotIndex < 0 || slotIndex >= this.slots.length) return;
+
+        const slot = this.slots[slotIndex];
+        if (!slot.cdTimer) return;
+        
+        if (remainingMs > 0) {
+            // 显示秒数（向上取整）
+            const seconds = Math.ceil(remainingMs / 1000);
+            slot.cdTimer.setText(seconds.toString());
+            slot.cdTimer.setVisible(true);
+        } else {
+            // CD 完成，隐藏计时器
+            slot.cdTimer.setText('');
+            slot.cdTimer.setVisible(false);
+        }
     }
 
     /**

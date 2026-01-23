@@ -213,14 +213,27 @@ export class UIManager {
     setSkillSlot(slotIndex, skillData) {
         this.skillSlotPanel.setSkill(slotIndex, skillData);
     }
+    
+    /**
+     * 设置技能（快捷方法，用于 SkillManager 调用）
+     * @param {number} slotIndex
+     * @param {object} skillData
+     */
+    setSkill(slotIndex, skillData) {
+        this.skillSlotPanel.setSkill(slotIndex, skillData);
+    }
 
     /**
      * 更新技能冷却
      * @param {number} slotIndex
-     * @param {number} progress - 0-1
+     * @param {number} progress - 0-1 (0=开始CD, 1=就绪)
+     * @param {number} remainingMs - 剩余毫秒数（可选）
      */
-    updateSkillCooldown(slotIndex, progress) {
+    updateSkillCooldown(slotIndex, progress, remainingMs = 0) {
         this.skillSlotPanel.updateCooldown(slotIndex, progress);
+        
+        // 更新CD秒数显示 (即使是0也要调用，以便隐藏文本)
+        this.skillSlotPanel.updateCooldownTimer(slotIndex, remainingMs);
     }
 
     /**

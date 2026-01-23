@@ -99,42 +99,78 @@ export const GameConfig = {
   SKILLS: {
       METAL: {
           ID: 'flying_sword',
-          NAME: '飞剑',
+          NAME: '飞剑术',
+          KEY_CODE: 'Q',                  // 键位绑定
           DAMAGE: 15,
           SPEED: 400,
-          PIERCE: 2, // 穿透次数
+          PIERCE: 2,                       // 穿透次数
           COOLDOWN: 1200,
-          COLOR: 0xFFD700, // 金色 (Fallback)
-          ANIM_KEY: 'anim_flying_sword',
-          SCALE: 0.3, // 148x440 -> 44x132
+          COLOR: 0xFFD700,                 // 金色 (Fallback)
+          // Spine 特效配置
+          SPINE_ASSET: 'effect_one',
+          ANIM_NAME: 'fly_37',
+          SCALE: 0.4,
           RADIUS: 20,
-          ROTATION_OFFSET: -Math.PI / 2 // 原图朝下，需要旋转 -90度 才能朝右
+          ROTATION_OFFSET: 0,
+          // 等级机制
+          LEVELS: {
+              1: { pierce: true, pierceCount: 3, tracking: false, multishot: 1 },
+              2: { pierce: true, pierceCount: 3, tracking: true, trackingCount: 2, damageDecay: [1.0, 0.7, 0.5] },
+              3: { pierce: true, pierceCount: 3, tracking: true, trackingCount: 2, multishot: 3, damageDecay: [1.0, 0.7, 0.5] }
+          }
       },
       WOOD: {
           ID: 'poison_dart',
-          NAME: '毒镖',
-          DAMAGE: 10, // Projectile damage
+          NAME: '毒镖术',
+          KEY_CODE: 'R',                  // 键位绑定
+          DAMAGE: 10,
           SPEED: 450,
           COOLDOWN: 1500,
-          COLOR: 0x228B22, // 森林绿 (Fallback)
-          ANIM_KEY: 'anim_poison_dart',
-          SCALE: 0.15, // 512x214 -> 76x32
+          COLOR: 0x228B22,                 // 森林绿 (Fallback)
+          // Spine 特效配置
+          SPINE_ASSET: 'effect_one',
+          ANIM_NAME: 'fly_46',
+          SCALE: 0.4,
           RADIUS: 15,
-          POISON_DURATION: 3000, // 命中后中毒持续时间 (TODO: Implement status effect)
+          ROTATION_OFFSET: 0,
+          POISON_DURATION: 3000,
           POISON_DAMAGE: 5
       },
       FIRE: {
           ID: 'fireball',
           NAME: '火球术',
+          KEY_CODE: 'E',                  // 键位绑定
           DAMAGE: 20,
           SPEED: 350,
           EXPLOSION_RADIUS: 80,
           COOLDOWN: 2000,
-          COLOR: 0xFF4500, // 橙红色 (Fallback)
-          ANIM_KEY: 'anim_fireball',
-          SCALE: 0.2, // 512x358 -> 102x71
-          RADIUS: 25
+          COLOR: 0xFF4500,                 // 橙红色 (Fallback)
+          // Spine 特效配置
+          SPINE_ASSET: 'effect_two',
+          ANIM_NAME: 'fly_22',
+          SCALE: 0.5,
+          RADIUS: 25,
+          ROTATION_OFFSET: 0
       }
+  },
+
+  // 普攻配置
+  BASIC_ATTACK: {
+      DAMAGE: 10,
+      SPEED: 350,
+      COOLDOWN: 500,
+      SPINE_ASSET: 'effect_one',
+      ANIM_NAME: 'fly_2',
+      SCALE: 0.35,
+      RADIUS: 12,
+      ROTATION_OFFSET: 0
+  },
+
+  // 技能键位映射
+  SKILL_KEY_MAP: {
+      'Q': 'flying_sword',
+      'E': 'fireball',
+      'R': 'poison_dart'
   },
 
   // 融合技配方 (Synergy Recipes)

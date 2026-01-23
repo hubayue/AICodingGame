@@ -112,8 +112,14 @@ export class LoadingScene extends Phaser.Scene {
         this.load.spritesheet('player_run', 'assets/images/player_run.png', { frameWidth: 128, frameHeight: 104 });
         this.load.spritesheet('player_walk', 'assets/images/player_walk.png', { frameWidth: 128, frameHeight: 134 });
         
-        // 玩家 Spine 动画 (Phaser 3.55.2 SpinePlugin 语法)
-        this.load.spine('hero_spine', 'assets/Spine/Hero/guanyu.json', 'assets/Spine/Hero/guanyu.atlas', true);
+        // 玩家 Spine 动画 (Phaser 3.55.2 SpinePlugin 语法) - 使用 Heilongjun 角色
+        this.load.spine('hero_spine', 'assets/Spine/Hero/Heilongjun.json', 'assets/Spine/Hero/Heilongjun.atlas', true);
+        
+        // 技能特效 Spine 动画 (用于子弹视觉)
+        // Effect One: 普攻(fly_2), 飞剑术(fly_37), 毒镖术(fly_46)
+        this.load.spine('effect_one', 'assets/Spine/Effect/One/fly1.json', 'assets/Spine/Effect/One/fly1.atlas', true);
+        // Effect Two: 火球术(fly_22)
+        this.load.spine('effect_two', 'assets/Spine/Effect/Two/fly2.json', 'assets/Spine/Effect/Two/fly2.atlas', true);
         
         // 怪物 Spine 动画
         this.load.spine('monster_spine', 'assets/Spine/NormalMonster/Lang2.json', 'assets/Spine/NormalMonster/Lang2.atlas', true);

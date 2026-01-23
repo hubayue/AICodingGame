@@ -41,7 +41,7 @@ export class Player {
     
     // ========== Spine 角色创建 ==========
     // 创建 Spine 对象 (Phaser 3.55.2 SpinePlugin 语法)
-    this.spineScale = 0.3; // 保存缩放值以便翻转时使用
+    this.spineScale = 0.4; // 保存缩放值以便翻转时使用
     this.spineObject = scene.add.spine(x, y, 'hero_spine', 'stand', true);
     this.spineObject.setScale(this.spineScale); // 缩放到合适大小，与怪物匹配
     
@@ -54,6 +54,14 @@ export class Player {
     this.spineObject.setMix('attack', 'run', 0.2);
     this.spineObject.setMix('stand', 'dead', 0.1);
     this.spineObject.setMix('run', 'dead', 0.1);
+    this.spineObject.setMix('attack', 'dead', 0.1);
+    // 受击动画混合
+    this.spineObject.setMix('stand', 'hurt', 0.05);
+    this.spineObject.setMix('run', 'hurt', 0.05);
+    this.spineObject.setMix('attack', 'hurt', 0.05);
+    this.spineObject.setMix('hurt', 'stand', 0.15);
+    this.spineObject.setMix('hurt', 'run', 0.15);
+    this.spineObject.setMix('hurt', 'dead', 0.1);
     
     // 创建不可见的物理容器（用于碰撞检测）
     // Spine 对象本身没有物理 Body，需要借助一个容器
@@ -69,8 +77,9 @@ export class Player {
     // 初始动画状态
     this.currentAnimation = 'stand';
     this.isAttacking = false;
+    this.isHurt = false;      // 受击状态标记
     this.isDead = false;
-    this.facingRight = true; // 默认朝右
+    this.facingRight = true;  // 默认朝右
     
     // 初始属性
     this.moveSpeed = 200;
@@ -97,15 +106,31 @@ export class Player {
       0xffffff  // 白色
     );
     
-    // 监听攻击动画完成事件 (Phaser 3.55.2 SpinePlugin 语法)
+    // 监听动画完成事件 (Phaser 3.55.2 SpinePlugin 语法)
     this.spineObject.on('complete', (entry) => {
-        if (entry.animation.name === 'attack') {
+        const animName = entry.animation.name;
+        
+        // 攻击动画完成
+        if (animName === 'attack') {
             this.isAttacking = false;
             // 恢复之前的动画
             if (this.isMoving) {
                 this.playSpineAnimation('run', true);
             } else {
                 this.playSpineAnimation('stand', true);
+            }
+        }
+        
+        // 受击动画完成
+        if (animName === 'hurt') {
+            this.isHurt = false;
+            // 恢复之前的动画（如果没有死亡）
+            if (!this.isDead) {
+                if (this.isMoving) {
+                    this.playSpineAnimation('run', true);
+                } else {
+                    this.playSpineAnimation('stand', true);
+                }
             }
         }
     });
@@ -116,17 +141,50 @@ export class Player {
   
   /**
    * 播放 Spine 动画
-   * @param {string} animName - 动画名称 (stand, run, attack, dead)
+   * @param {string} animName - 动画名称 (stand, run, attack, hurt, dead)
    * @param {boolean} loop - 是否循环播放
    */
   playSpineAnimation(animName, loop = true) {
-      if (this.currentAnimation === animName && animName !== 'attack') {
-          return; // 避免重复设置相同动画
+      // 避免重复设置相同动画（attack 和 hurt 允许重复触发）
+      if (this.currentAnimation === animName && animName !== 'attack' && animName !== 'hurt') {
+          return;
       }
       
       this.currentAnimation = animName;
       // Phaser 3.55.2 SpinePlugin 使用 play() 方法
       this.spineObject.play(animName, loop);
+  }
+  
+  /**
+   * 播放受击动画
+   * 优先级：dead > hurt > attack > run > stand
+   */
+  playHurtAnimation() {
+      // 死亡状态不播放受击动画
+      if (this.isDead) return;
+      
+      this.isHurt = true;
+      this.isAttacking = false; // 受击打断攻击
+      
+      // 播放受击动画（不循环）
+      this.playSpineAnimation('hurt', false);
+      
+      // 安全保护：如果动画完成事件没有触发，300ms后自动重置isHurt
+      // 这可以防止玩家被永久锁定在无法攻击的状态
+      if (this.hurtSafetyTimer) {
+          this.hurtSafetyTimer.remove();
+      }
+      this.hurtSafetyTimer = this.scene.time.delayedCall(300, () => {
+          if (this.isHurt && !this.isDead) {
+              this.isHurt = false;
+              // 恢复动画
+              if (this.isMoving) {
+                  this.playSpineAnimation('run', true);
+              } else {
+                  this.playSpineAnimation('stand', true);
+              }
+          }
+      });
   }
   
   /**
@@ -168,7 +226,7 @@ export class Player {
     
     // 处理攻击 (左键普攻)
     if (pointer.isDown) {
-        this.attemptAttack(time);
+        this.attemptAttack(time, pointer);
     }
     
     // 处理朝向鼠标
@@ -402,10 +460,12 @@ export class Player {
   
   /**
    * 尝试发起攻击
+   * @param {number} time - 当前时间
+   * @param {Phaser.Input.Pointer} pointer - 鼠标指针（可选）
    */
-  attemptAttack(time) {
+  attemptAttack(time, pointer = null) {
       if (time - this.lastAttackTime < this.attackCooldown) return;
-      if (this.isAttacking) return;
+      if (this.isAttacking || this.isHurt) return;
       
       this.isAttacking = true;
       this.lastAttackTime = time;
@@ -413,59 +473,52 @@ export class Player {
       // 播放攻击动画 (不循环)
       this.playSpineAnimation('attack', false);
       
-      // 触发伤害逻辑 (AOE 或 投射物)
-      this.performMeleeAttack();
+      // 发射远程子弹
+      if (pointer) {
+          this.fireBasicAttack(pointer.worldX, pointer.worldY);
+      }
   }
 
-  performMeleeAttack() {
-      // 简单的近战判定
-      if (!this.scene.enemyManager) return;
+  /**
+   * 发射普攻子弹
+   * @param {number} targetX - 目标X坐标
+   * @param {number} targetY - 目标Y坐标
+   */
+  fireBasicAttack(targetX, targetY) {
+      // 检查是否有 ProjectileManager
+      if (!this.scene.projectileManager) {
+          console.warn('Player.fireBasicAttack: ProjectileManager 不存在');
+          return;
+      }
       
-      const enemies = this.scene.enemyManager.getEnemies();
-      const range = 120; // 攻击距离
-      const damage = 25; // 基础伤害
-      const time = this.scene.time.now; // 获取当前时间
+      // 使用配置中的普攻设置
+      const basicAttackConfig = GameConfig.BASIC_ATTACK;
       
-      // 屏幕震动
-      this.scene.cameras.main.shake(50, 0.005);
-      
-      enemies.forEach(enemy => {
-          if (!enemy.active) return;
-          const dist = Phaser.Math.Distance.Between(
-              this.physicsContainer.x, this.physicsContainer.y, 
-              enemy.sprite.x, enemy.sprite.y
-          );
-          if (dist < range) {
-              // 使用 knockback 方法击退（同时支持普通怪和精英怪）
-              if (enemy.knockback) {
-                  enemy.knockback(this.physicsContainer.x, this.physicsContainer.y, time);
-              } else {
-                  // 后备方案：直接设置速度
-                  const angle = Phaser.Math.Angle.Between(
-                      this.physicsContainer.x, this.physicsContainer.y, 
-                      enemy.sprite.x, enemy.sprite.y
-                  );
-                  enemy.sprite.body.setVelocity(
-                      Math.cos(angle) * 400,
-                      Math.sin(angle) * 400
-                  );
-              }
-              
-              const isKilled = enemy.takeDamage(damage);
-              
-              // 飘字
-              if (this.scene.floatingTextManager) {
-                  this.scene.floatingTextManager.showText(
-                      enemy.sprite.x, enemy.sprite.y - 20, 
-                      damage.toString(), '#ffffff'
-                  );
-              }
-              
-              if (isKilled) {
-                  this.scene.collisionManager.handleEnemyDeath(enemy);
-              }
+      // 创建 Spine 子弹
+      this.scene.projectileManager.createSpineProjectile(
+          this.physicsContainer.x,
+          this.physicsContainer.y,
+          targetX,
+          targetY,
+          {
+              damage: basicAttackConfig.DAMAGE,
+              speed: basicAttackConfig.SPEED,
+              spineAsset: basicAttackConfig.SPINE_ASSET,
+              animName: basicAttackConfig.ANIM_NAME,
+              scale: basicAttackConfig.SCALE,
+              radius: basicAttackConfig.RADIUS,
+              rotationOffset: basicAttackConfig.ROTATION_OFFSET,
+              pierce: false,
+              pierceCount: 1
           }
-      });
+      );
+  }
+
+  /**
+   * @deprecated 已改为远程攻击，保留此方法用于兼容
+   */
+  performMeleeAttack() {
+      console.warn('performMeleeAttack is deprecated, use fireBasicAttack instead');
   }
 
   /**
@@ -541,6 +594,9 @@ export class Player {
         // 触发无敌时间
         this.isInvincible = true;
         this.invincibilityTimer = time + GameConfig.PLAYER.INVINCIBILITY_DURATION;
+        
+        // 播放受击动画
+        this.playHurtAnimation();
         
         // 实现闪烁效果
         this.startBlinkEffect(time);

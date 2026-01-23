@@ -211,10 +211,8 @@ export class GameScene extends Phaser.Scene {
     this.skillManager = new SkillManager(this, this.player, this.projectileManager);
     this.floatingTextManager = new FloatingTextManager(this);
     
-    // 默认只学习 飞剑 (Metal)
-    this.skillManager.addSkill(GameConfig.SKILLS.METAL.ID);
-    // this.skillManager.addSkill(GameConfig.SKILLS.WOOD.ID);
-    // this.skillManager.addSkill(GameConfig.SKILLS.FIRE.ID);
+    // 初始不学习任何技能，需要通过升级三选一解锁
+    // this.skillManager.unlockSkill(GameConfig.SKILLS.METAL.ID);
 
     this.collisionManager = new CollisionManager(
       this,
@@ -239,6 +237,13 @@ export class GameScene extends Phaser.Scene {
     
     // 设置冲刺键
     this.dashKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    
+    // 设置技能键 (Q/E/R)
+    this.skillKeys = {
+        Q: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q),
+        E: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
+        R: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R)
+    };
 
     // 播放出生动画
     this.playSpawnSequence();
@@ -367,8 +372,11 @@ export class GameScene extends Phaser.Scene {
     // 更新掉落物
     this.dropManager.update(this.player.sprite.x, this.player.sprite.y);
     
-    // 更新技能
-    this.skillManager.update(time, this.input.activePointer);
+    // 处理技能键输入 (Q/E/R)
+    this.handleSkillInput(time);
+    
+    // 更新技能 (CD UI)
+    this.skillManager.update(time);
 
     // 更新碰撞检测
     this.collisionManager.update(time);
@@ -404,7 +412,7 @@ export class GameScene extends Phaser.Scene {
    * @param {number} newLevel 
    */
   handleLevelUp(newLevel) {
-    // 暂停游戏 (Panel will handle physics pause)
+    // 暂停游戏
     this.isPaused = true;
 
     // 获取随机技能选项
@@ -412,15 +420,41 @@ export class GameScene extends Phaser.Scene {
 
     // 显示升级面板
     this.levelUpPanel.showWithOptions(options, (skillId) => {
-        // 选中技能的回调
-        this.skillManager.addSkill(skillId);
+        // 选中技能的回调 - 使用 unlockSkill 而不是 addSkill
+        this.skillManager.unlockSkill(skillId);
         
-        // 更新技能槽 UI
-        this.updateSkillSlotsUI();
+        // 技能槽UI由SkillManager内部更新
         
-        // 恢复游戏 (Panel will handle physics resume)
+        // 恢复游戏
         this.isPaused = false;
     });
+  }
+  
+  /**
+   * 处理技能键输入
+   * @param {number} time 
+   */
+  handleSkillInput(time) {
+    if (this.player.isDead || this.player.isHurt) return;
+    
+    const pointer = this.input.activePointer;
+    const targetX = pointer.worldX;
+    const targetY = pointer.worldY;
+    
+    // Q键 - 飞剑术
+    if (Phaser.Input.Keyboard.JustDown(this.skillKeys.Q)) {
+        this.skillManager.castSkill('Q', time, targetX, targetY);
+    }
+    
+    // E键 - 火球术
+    if (Phaser.Input.Keyboard.JustDown(this.skillKeys.E)) {
+        this.skillManager.castSkill('E', time, targetX, targetY);
+    }
+    
+    // R键 - 毒镖术
+    if (Phaser.Input.Keyboard.JustDown(this.skillKeys.R)) {
+        this.skillManager.castSkill('R', time, targetX, targetY);
+    }
   }
   
   /**

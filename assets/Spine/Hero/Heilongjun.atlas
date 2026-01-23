@@ -1,0 +1,195 @@
+
+Heilongjun.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+eye
+  rotate: true
+  xy: 493, 464
+  size: 46, 17
+  orig: 46, 17
+  offset: 0, 0
+  index: -1
+head_b
+  rotate: false
+  xy: 2, 141
+  size: 145, 151
+  orig: 145, 158
+  offset: 0, 7
+  index: -1
+jiantonghou
+  rotate: false
+  xy: 165, 12
+  size: 48, 31
+  orig: 48, 31
+  offset: 0, 0
+  index: -1
+l_arm_3
+  rotate: true
+  xy: 332, 58
+  size: 108, 36
+  orig: 108, 37
+  offset: 0, 1
+  index: -1
+l_arm_4
+  rotate: false
+  xy: 215, 29
+  size: 15, 14
+  orig: 15, 14
+  offset: 0, 0
+  index: -1
+l_foot
+  rotate: false
+  xy: 370, 53
+  size: 59, 77
+  orig: 59, 77
+  offset: 0, 0
+  index: -1
+l_foot_a
+  rotate: false
+  xy: 440, 181
+  size: 45, 42
+  orig: 61, 42
+  offset: 16, 0
+  index: -1
+r_foot
+  rotate: false
+  xy: 440, 181
+  size: 45, 42
+  orig: 61, 42
+  offset: 16, 0
+  index: -1
+l_shoulder_1
+  rotate: false
+  xy: 429, 387
+  size: 56, 97
+  orig: 60, 100
+  offset: 4, 3
+  index: -1
+l_upper_leg
+  rotate: true
+  xy: 2, 42
+  size: 97, 152
+  orig: 97, 167
+  offset: 0, 11
+  index: -1
+qunzi
+  rotate: true
+  xy: 260, 396
+  size: 88, 167
+  orig: 88, 167
+  offset: 0, 0
+  index: -1
+r_arm_1
+  rotate: false
+  xy: 382, 219
+  size: 42, 85
+  orig: 42, 85
+  offset: 0, 0
+  index: -1
+r_shoulder_1
+  rotate: true
+  xy: 405, 317
+  size: 68, 86
+  orig: 68, 86
+  offset: 0, 0
+  index: -1
+shadow
+  rotate: false
+  xy: 249, 168
+  size: 118, 50
+  orig: 123, 53
+  offset: 3, 0
+  index: -1
+torso_10
+  rotate: false
+  xy: 190, 293
+  size: 59, 143
+  orig: 63, 143
+  offset: 0, 0
+  index: -1
+torso_12
+  rotate: false
+  xy: 2, 294
+  size: 186, 142
+  orig: 189, 145
+  offset: 3, 0
+  index: -1
+torso_13
+  rotate: false
+  xy: 251, 306
+  size: 152, 88
+  orig: 157, 98
+  offset: 0, 1
+  index: -1
+torso_6
+  rotate: false
+  xy: 156, 45
+  size: 100, 119
+  orig: 100, 119
+  offset: 0, 0
+  index: -1
+torso_9
+  rotate: true
+  xy: 426, 225
+  size: 90, 61
+  orig: 90, 75
+  offset: 0, 0
+  index: -1
+weapon_2
+  rotate: false
+  xy: 258, 56
+  size: 72, 110
+  orig: 74, 111
+  offset: 1, 1
+  index: -1
+weapon_3
+  rotate: false
+  xy: 2, 438
+  size: 256, 72
+  orig: 259, 74
+  offset: 0, 2
+  index: -1
+weapon_5
+  rotate: true
+  xy: 2, 12
+  size: 28, 161
+  orig: 39, 167
+  offset: 0, 1
+  index: -1
+weapon_6
+  rotate: true
+  xy: 370, 132
+  size: 85, 68
+  orig: 87, 68
+  offset: 0, 0
+  index: -1
+weapon_7
+  rotate: false
+  xy: 251, 220
+  size: 129, 84
+  orig: 130, 85
+  offset: 1, 0
+  index: -1
+weapon_8
+  rotate: true
+  xy: 149, 166
+  size: 125, 98
+  orig: 126, 98
+  offset: 1, 0
+  index: -1
+weapon_8_1
+  rotate: false
+  xy: 260, 486
+  size: 221, 24
+  orig: 221, 24
+  offset: 0, 0
+  index: -1
+weapon_9
+  rotate: false
+  xy: 489, 286
+  size: 21, 29
+  orig: 21, 29
+  offset: 0, 0
+  index: -1
