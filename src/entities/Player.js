@@ -41,8 +41,9 @@ export class Player {
     
     // ========== Spine 角色创建 ==========
     // 创建 Spine 对象 (Phaser 3.55.2 SpinePlugin 语法)
+    this.spineScale = 0.3; // 保存缩放值以便翻转时使用
     this.spineObject = scene.add.spine(x, y, 'hero_spine', 'stand', true);
-    this.spineObject.setScale(1.0); // 初始缩放为 1
+    this.spineObject.setScale(this.spineScale); // 缩放到合适大小，与怪物匹配
     
     // 设置动画混合时间（使动画切换更平滑）
     this.spineObject.setMix('stand', 'run', 0.2);
@@ -379,14 +380,14 @@ export class Player {
     // 更新指示器位置（放在角色脚下）
     this.directionIndicator.setPosition(this.physicsContainer.x, this.physicsContainer.y + 25);
 
-    // Spine 对象翻转：使用 setScale 的负值来翻转
+    // Spine 对象翻转：使用 setScale 的负值来翻转，保持原有缩放比例
     // 默认朝右，鼠标在左边时翻转
     const shouldFaceLeft = pointer.worldX < this.physicsContainer.x;
     if (shouldFaceLeft && this.facingRight) {
-        this.spineObject.setScale(-1, 1);
+        this.spineObject.setScale(-this.spineScale, this.spineScale);
         this.facingRight = false;
     } else if (!shouldFaceLeft && !this.facingRight) {
-        this.spineObject.setScale(1, 1);
+        this.spineObject.setScale(this.spineScale, this.spineScale);
         this.facingRight = true;
     }
   }
