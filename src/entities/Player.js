@@ -62,6 +62,13 @@ export class Player {
     this.spineObject.setMix('hurt', 'stand', 0.15);
     this.spineObject.setMix('hurt', 'run', 0.15);
     this.spineObject.setMix('hurt', 'dead', 0.1);
+    // 技能动画混合
+    this.spineObject.setMix('stand', 'skill', 0.1);
+    this.spineObject.setMix('run', 'skill', 0.1);
+    this.spineObject.setMix('skill', 'stand', 0.2);
+    this.spineObject.setMix('skill', 'run', 0.2);
+    this.spineObject.setMix('skill', 'dead', 0.1);
+    this.spineObject.setMix('skill', 'hurt', 0.05);
     
     // 创建不可见的物理容器（用于碰撞检测）
     // Spine 对象本身没有物理 Body，需要借助一个容器
@@ -77,9 +84,10 @@ export class Player {
     // 初始动画状态
     this.currentAnimation = 'stand';
     this.isAttacking = false;
-    this.isHurt = false;      // 受击状态标记
+    this.isHurt = false;       // 受击状态标记
+    this.isUsingSkill = false; // 技能释放状态标记
     this.isDead = false;
-    this.facingRight = true;  // 默认朝右
+    this.facingRight = true;   // 默认朝右
     
     // 初始属性
     this.moveSpeed = 200;
@@ -124,6 +132,19 @@ export class Player {
         // 受击动画完成
         if (animName === 'hurt') {
             this.isHurt = false;
+            // 恢复之前的动画（如果没有死亡）
+            if (!this.isDead) {
+                if (this.isMoving) {
+                    this.playSpineAnimation('run', true);
+                } else {
+                    this.playSpineAnimation('stand', true);
+                }
+            }
+        }
+        
+        // 技能动画完成
+        if (animName === 'skill') {
+            this.isUsingSkill = false;
             // 恢复之前的动画（如果没有死亡）
             if (!this.isDead) {
                 if (this.isMoving) {
@@ -188,6 +209,52 @@ export class Player {
   }
   
   /**
+   * 播放技能动画
+   * 在技能释放期间阻止普攻
+   */
+  playSkillAnimation() {
+      // 死亡状态不播放技能动画
+      if (this.isDead) return;
+      
+      this.isUsingSkill = true;
+      this.isAttacking = false; // 技能打断普攻
+      
+      // 播放技能动画（不循环）
+      this.playSpineAnimation('skill', false);
+      
+      // 安全保护：如果动画完成事件没有触发，800ms后自动重置isUsingSkill
+      if (this.skillSafetyTimer) {
+          this.skillSafetyTimer.remove();
+      }
+      this.skillSafetyTimer = this.scene.time.delayedCall(800, () => {
+          if (this.isUsingSkill && !this.isDead) {
+              this.isUsingSkill = false;
+              // 恢复动画
+              if (this.isMoving) {
+                  this.playSpineAnimation('run', true);
+              } else {
+                  this.playSpineAnimation('stand', true);
+              }
+          }
+      });
+  }
+  /**
+   * 获取子弹发射位置（从角色胸口位置）
+   * @returns {{x: number, y: number}} 发射位置的世界坐标
+   */
+  getProjectileSpawnPosition() {
+      // 使用角色中心位置，根据朝向偏移
+      // 向上偏移（胸口高度），向前偏移（手臂位置）
+      const offsetY = -35; // 向上偏移35像素（约胸口位置）
+      const offsetX = this.facingRight ? 15 : -15; // 根据朝向左右偏移
+      
+      return {
+          x: this.physicsContainer.x + offsetX,
+          y: this.physicsContainer.y + offsetY
+      };
+  }
+  
+  /**
    * 更新方法（每帧调用）
    * @param {number} time - 游戏运行时间（毫秒）
    * @param {object} cursors - 方向键输入对象
@@ -217,10 +284,10 @@ export class Player {
     
     // 如果正在攻击，限制移动（或减速）
     if (this.isAttacking) {
-        // 攻击时定身
+        // 普攻时定身
         this.physicsContainer.body.setVelocity(0, 0);
     } else {
-        // 处理移动输入
+        // 处理移动输入（技能释放期间也可以移动）
         this.handleMovement(cursors, wasd);
     }
     
@@ -465,7 +532,7 @@ export class Player {
    */
   attemptAttack(time, pointer = null) {
       if (time - this.lastAttackTime < this.attackCooldown) return;
-      if (this.isAttacking || this.isHurt) return;
+      if (this.isAttacking || this.isHurt || this.isUsingSkill) return;
       
       this.isAttacking = true;
       this.lastAttackTime = time;
@@ -473,9 +540,16 @@ export class Player {
       // 播放攻击动画 (不循环)
       this.playSpineAnimation('attack', false);
       
-      // 发射远程子弹
+      // 延迟发射远程子弹（等待拉弓动画约20帧 ≈ 333ms）
       if (pointer) {
-          this.fireBasicAttack(pointer.worldX, pointer.worldY);
+          const targetX = pointer.worldX;
+          const targetY = pointer.worldY;
+          this.scene.time.delayedCall(333, () => {
+              // 确保角色还活着且没有被打断
+              if (!this.isDead && this.isAttacking) {
+                  this.fireBasicAttack(targetX, targetY);
+              }
+          });
       }
   }
 
@@ -491,13 +565,16 @@ export class Player {
           return;
       }
       
+      // 获取发射位置（从手臂骨骼）
+      const spawnPos = this.getProjectileSpawnPosition();
+      
       // 使用配置中的普攻设置
       const basicAttackConfig = GameConfig.BASIC_ATTACK;
       
       // 创建 Spine 子弹
       this.scene.projectileManager.createSpineProjectile(
-          this.physicsContainer.x,
-          this.physicsContainer.y,
+          spawnPos.x,
+          spawnPos.y,
           targetX,
           targetY,
           {
@@ -557,10 +634,11 @@ export class Player {
     const wasMoving = this.isMoving;
     this.isMoving = (velocityX !== 0 || velocityY !== 0);
     
-    if (this.isMoving && !this.isAttacking) {
+    // 只有在没有攻击和没有使用技能时才切换移动动画
+    if (this.isMoving && !this.isAttacking && !this.isUsingSkill) {
         // 移动中播放 Run
         this.playSpineAnimation('run', true);
-    } else if (!this.isMoving && !this.isAttacking && wasMoving) {
+    } else if (!this.isMoving && !this.isAttacking && !this.isUsingSkill && wasMoving) {
         // 停止移动时切换到站立
         this.playSpineAnimation('stand', true);
     }

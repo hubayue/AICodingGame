@@ -212,23 +212,39 @@ export class SkillManager {
      * 执行技能逻辑
      */
     executeSkill(skillId, level, config, targetX, targetY) {
-        const playerX = this.player.physicsContainer.x;
-        const playerY = this.player.physicsContainer.y;
-        
-        switch (skillId) {
-            case 'flying_sword':
-                this.castFlyingSword(level, config, playerX, playerY, targetX, targetY);
-                break;
-            case 'fireball':
-                this.castFireball(level, config, playerX, playerY, targetX, targetY);
-                break;
-            case 'poison_dart':
-                this.castPoisonDart(level, config, playerX, playerY, targetX, targetY);
-                break;
+        // 播放技能动画
+        if (this.player.playSkillAnimation) {
+            this.player.playSkillAnimation();
         }
         
-        // 播放攻击动画（可选，技能可以不打断移动）
-        // this.player.playSpineAnimation('attack', false);
+        // 延迟发射子弹（等待技能动画约25帧 ≈ 417ms）
+        this.scene.time.delayedCall(417, () => {
+            // 确保玩家还活着
+            if (this.player.isDead) return;
+            
+            // 获取发射位置（从手臂骨骼）
+            let playerX, playerY;
+            if (this.player.getProjectileSpawnPosition) {
+                const spawnPos = this.player.getProjectileSpawnPosition();
+                playerX = spawnPos.x;
+                playerY = spawnPos.y;
+            } else {
+                playerX = this.player.physicsContainer.x;
+                playerY = this.player.physicsContainer.y;
+            }
+            
+            switch (skillId) {
+                case 'flying_sword':
+                    this.castFlyingSword(level, config, playerX, playerY, targetX, targetY);
+                    break;
+                case 'fireball':
+                    this.castFireball(level, config, playerX, playerY, targetX, targetY);
+                    break;
+                case 'poison_dart':
+                    this.castPoisonDart(level, config, playerX, playerY, targetX, targetY);
+                    break;
+            }
+        });
     }
     
     /**
