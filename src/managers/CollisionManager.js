@@ -98,20 +98,39 @@ export class CollisionManager {
   
   /**
    * 处理敌人死亡逻辑 (击杀统计、掉落、移除)
-   * @param {Enemy} enemy 
+   * @param {Enemy|EliteEnemy} enemy 
    */
   handleEnemyDeath(enemy) {
       if (this.gameStateManager) {
           this.gameStateManager.addKill();
       }
       
+      // 根据敌人类型决定掉落
+      const isElite = enemy.isElite;
+      const expValue = isElite ? 50 : 10; // 精英怪5倍经验
+      const stoneValue = isElite ? 30 : 10; // 精英怪3倍灵石
+      const stoneDropChance = isElite ? 1.0 : 0.5; // 精英怪100%掉落灵石
+      
       // 生成经验球
       if (this.dropManager) {
-          this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, 10);
+          this.dropManager.spawnExpOrb(enemy.sprite.x, enemy.sprite.y, expValue);
           
-          // 掉落灵石 (50% 几率 - 临时测试用，正常应为 5%)
-          if (Math.random() < 0.5) {
-              this.dropManager.spawnSpiritStone(enemy.sprite.x, enemy.sprite.y, 10);
+          // 掉落灵石
+          if (Math.random() < stoneDropChance) {
+              this.dropManager.spawnSpiritStone(enemy.sprite.x, enemy.sprite.y, stoneValue);
+          }
+          
+          // 精英怪额外掉落多个经验球（散开效果）
+          if (isElite) {
+              for (let i = 0; i < 3; i++) {
+                  const offsetX = (Math.random() - 0.5) * 60;
+                  const offsetY = (Math.random() - 0.5) * 60;
+                  this.dropManager.spawnExpOrb(
+                      enemy.sprite.x + offsetX, 
+                      enemy.sprite.y + offsetY, 
+                      20
+                  );
+              }
           }
       }
 
@@ -275,7 +294,7 @@ export class CollisionManager {
   /**
    * 处理玩家与敌人的碰撞
    * @param {Player} player - 玩家实例
-   * @param {Enemy} enemy - 敌人实例
+   * @param {Enemy|EliteEnemy} enemy - 敌人实例
    * @param {number} time - 当前游戏时间
    */
   handlePlayerEnemyCollision(player, enemy, time) {
@@ -289,8 +308,13 @@ export class CollisionManager {
       enemy.playAttackAnimation();
     }
     
+    // 根据敌人类型决定伤害值
+    const damage = enemy.isElite 
+      ? GameConfig.ELITE_ENEMY.DAMAGE 
+      : GameConfig.ENEMY.DAMAGE;
+    
     // 对玩家造成伤害
-    player.takeDamage(GameConfig.ENEMY.DAMAGE, time);
+    player.takeDamage(damage, time);
     
     // 击退敌人
     enemy.knockback(player.sprite.x, player.sprite.y, time);

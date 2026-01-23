@@ -318,23 +318,31 @@ export class Player {
   }
 
   createDashGhost() {
-      // 对于 Spine 对象，我们创建一个简单的半透明圆形作为残影
-      // 真正的 Spine 残影需要更复杂的渲染，这里用简化方案
-      const ghost = this.scene.add.circle(
-          this.physicsContainer.x, 
-          this.physicsContainer.y, 
-          30, 
-          0x3498db, 
-          0.5
-      );
+      // 使用 Spine 残影效果（与精英怪一致）
+      const x = this.physicsContainer.x;
+      const y = this.physicsContainer.y;
       
+      // 创建残影 Spine 对象
+      const afterimage = this.scene.add.spine(x, y, 'hero_spine', this.currentAnimation, false);
+      afterimage.setScale(this.facingRight ? this.spineScale : -this.spineScale, this.spineScale);
+      afterimage.setAlpha(0.5);
+      afterimage.setDepth(y - 10);
+      
+      // 创建蓝色光晕覆盖
+      const glow = this.scene.add.graphics();
+      glow.fillStyle(0x3498db, 0.3);
+      glow.fillCircle(x, y, 25);
+      glow.setDepth(y - 11);
+      
+      // 淡出动画
       this.scene.tweens.add({
-          targets: ghost,
+          targets: [afterimage, glow],
           alpha: 0,
-          scale: 1.5,
-          duration: 300,
+          duration: 250,
+          ease: 'Power2',
           onComplete: () => {
-              ghost.destroy();
+              afterimage.destroy();
+              glow.destroy();
           }
       });
   }

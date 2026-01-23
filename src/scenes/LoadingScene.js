@@ -118,6 +118,9 @@ export class LoadingScene extends Phaser.Scene {
         // 怪物 Spine 动画
         this.load.spine('monster_spine', 'assets/Spine/NormalMonster/Lang2.json', 'assets/Spine/NormalMonster/Lang2.atlas', true);
         
+        // 精英怪 Spine 动画 (白虎)
+        this.load.spine('elite_monster_spine', 'assets/Spine/EliteMonster/baihu.json', 'assets/Spine/EliteMonster/baihu.atlas', true);
+        
         // 出生特效
         this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
             frameWidth: 200,

@@ -34,6 +34,43 @@ export const GameConfig = {
     MAX_COUNT: 50                  // 最大数量
   },
   
+  // 精英怪配置
+  ELITE_ENEMY: {
+    SPEED: 60,                     // 基础移动速度（比普通怪慢，但有瞬移）
+    HEALTH: 150,                   // 生命值（比普通怪高5倍）
+    DAMAGE: 15,                    // 伤害值（比普通怪高3倍）
+    RADIUS: 40,                    // 碰撞半径（像素）- 精英怪体型较大
+    COLOR: 0x9b59b6,               // 颜色（紫色 - 精英标识）
+    KNOCKBACK_DISTANCE: 10,        // 击退距离（精英怪更抗击退）
+    SPAWN_DISTANCE: 100,           // 生成距离（屏幕边缘更远处）
+    
+    // 瞬移技能配置
+    TELEPORT: {
+      COOLDOWN: 3000,              // 瞬移冷却时间（毫秒）
+      MAX_DISTANCE: 250,           // 最大瞬移距离（像素）
+      MIN_DISTANCE: 80,            // 最小瞬移距离（像素）
+      ATTACK_RANGE: 60,            // 瞬移攻击判定范围（像素）
+      DETECTION_RANGE: 400,        // 侦测玩家范围（超出此范围才触发追击瞬移）
+      
+      // 残影效果配置
+      AFTERIMAGE: {
+        COUNT: 5,                  // 残影数量
+        FADE_DURATION: 300,        // 残影淡出时间（毫秒）
+        INTERVAL: 30,              // 残影生成间隔（毫秒）
+        ALPHA_START: 0.6,          // 残影初始透明度
+        TINT: 0x8b00ff             // 残影颜色（紫色光效）
+      },
+      
+      // 瞬移粒子效果
+      PARTICLE: {
+        COLOR: 0x9b59b6,           // 粒子颜色
+        COUNT: 15,                 // 粒子数量
+        SPEED: 100,                // 粒子飞散速度
+        LIFESPAN: 400              // 粒子生命周期（毫秒）
+      }
+    }
+  },
+  
   // 弹幕配置
   PROJECTILE: {
     SPEED: 300,                    // 飞行速度（像素/秒）
