@@ -140,6 +140,11 @@ export class CollisionManager {
       }
 
       this.enemyManager.removeEnemy(enemy);
+      
+      // 通知波次管理器
+      if (this.scene.waveManager) {
+          this.scene.waveManager.onEnemyKilled();
+      }
   }
 
   /**

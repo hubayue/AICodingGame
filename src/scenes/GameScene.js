@@ -12,6 +12,7 @@ import { GameStateManager } from '../managers/GameStateManager.js';
 import { SkillManager } from '../managers/SkillManager.js';
 import { DropManager } from '../managers/DropManager.js';
 import { FloatingTextManager } from '../managers/FloatingTextManager.js';
+import { WaveManager } from '../managers/WaveManager.js';
 import { LevelUpPanel } from '../ui/panels/LevelUpPanel.js';
 import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
@@ -211,6 +212,10 @@ export class GameScene extends Phaser.Scene {
     this.skillManager = new SkillManager(this, this.player, this.projectileManager);
     this.floatingTextManager = new FloatingTextManager(this);
     
+    // 初始化波次管理器
+    this.waveManager = new WaveManager(this, this.enemyManager);
+    this.useWaveMode = true; // 启用波次模式
+    
     // 初始不学习任何技能，需要通过升级三选一解锁
     // this.skillManager.unlockSkill(GameConfig.SKILLS.METAL.ID);
 
@@ -306,6 +311,13 @@ export class GameScene extends Phaser.Scene {
           
           this.isSpawning = false;
           spawnSprite.destroy();
+          
+          // 波次模式：开始第一波
+          if (this.useWaveMode && this.waveManager) {
+              this.time.delayedCall(500, () => {
+                  this.waveManager.startWave();
+              });
+          }
       });
   }
 
@@ -360,11 +372,21 @@ export class GameScene extends Phaser.Scene {
     // }
     
     // 更新敌人
-    this.enemyManager.update(
-      time,
-      this.player.sprite.x,
-      this.player.sprite.y
-    );
+    if (this.useWaveMode) {
+        // 波次模式：只更新敌人行为，不自动生成（由WaveManager控制）
+        this.enemyManager.updateEnemyBehavior(
+            time,
+            this.player.sprite.x,
+            this.player.sprite.y
+        );
+    } else {
+        // 传统模式：自动生成敌人
+        this.enemyManager.update(
+            time,
+            this.player.sprite.x,
+            this.player.sprite.y
+        );
+    }
     
     // 更新弹幕
     this.projectileManager.update(time);
@@ -408,7 +430,7 @@ export class GameScene extends Phaser.Scene {
   }
   
   /**
-   * 处理升级事件
+   * 处理升级事件 / 波次完成天赋选择
    * @param {number} newLevel 
    */
   handleLevelUp(newLevel) {
@@ -427,6 +449,11 @@ export class GameScene extends Phaser.Scene {
         
         // 恢复游戏
         this.isPaused = false;
+        
+        // 波次模式：通知WaveManager开始下一波
+        if (this.useWaveMode && this.waveManager) {
+            this.waveManager.onTalentSelected();
+        }
     });
   }
   

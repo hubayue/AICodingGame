@@ -60,6 +60,18 @@ export class EnemyManager {
   }
   
   /**
+   * 只更新敌人行为（不生成新敌人，用于波次模式）
+   * @param {number} time - 当前游戏时间
+   * @param {number} playerX - 玩家 X 坐标
+   * @param {number} playerY - 玩家 Y 坐标
+   */
+  updateEnemyBehavior(time, playerX, playerY) {
+    // 只更新敌人行为，不生成新敌人
+    this.enemies.forEach(enemy => enemy.update(playerX, playerY, time));
+    this.eliteEnemies.forEach(elite => elite.update(playerX, playerY, time));
+  }
+  
+  /**
    * 更新生成间隔
    * @param {number} time - 当前游戏时间
    */
@@ -78,6 +90,14 @@ export class EnemyManager {
     const position = this.getRandomSpawnPosition();
     const enemy = new Enemy(this.scene, position.x, position.y);
     this.enemies.push(enemy);
+    return enemy;
+  }
+  
+  /**
+   * 生成普通敌人（WaveManager调用的别名）
+   */
+  spawnNormalEnemy() {
+    return this.spawnEnemy();
   }
   
   /**

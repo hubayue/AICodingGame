@@ -1,0 +1,365 @@
+/**
+ * WaveManager - 波次管理器
+ * 
+ * 管理游戏的波次进度、敌人生成和难度递增
+ */
+
+import { GameConfig } from '../config.js';
+
+export class WaveManager {
+    /**
+     * @param {Phaser.Scene} scene 
+     * @param {EnemyManager} enemyManager
+     */
+    constructor(scene, enemyManager) {
+        this.scene = scene;
+        this.enemyManager = enemyManager;
+        
+        // 波次状态
+        this.currentWave = 0;
+        this.isWaveActive = false;
+        this.waveCompleted = false;
+        
+        // 当前波次的敌人计数
+        this.enemiesSpawned = 0;
+        this.enemiesKilled = 0;
+        this.enemiesRequired = 0;
+        
+        // 波次配置
+        this.waveConfig = {
+            baseEnemyCount: 5,      // 基础敌人数量
+            enemyIncrement: 3,      // 每波增加的敌人数
+            spawnInterval: 1500,    // 生成间隔（毫秒）
+            minSpawnInterval: 500,  // 最小生成间隔
+            intervalDecay: 0.9,     // 每波间隔衰减系数
+            eliteWaveInterval: 3,   // 每N波出现精英怪
+            maxConcurrentEnemies: 15, // 场上最大敌人数
+        };
+        
+        // 生成计时器
+        this.spawnTimer = null;
+        this.currentSpawnInterval = this.waveConfig.spawnInterval;
+        
+        // 波次开始前的倒计时
+        this.countdownTimer = null;
+        this.countdownValue = 3;
+        
+        // UI 引用
+        this.waveText = null;
+        this.countdownText = null;
+        this.progressText = null;
+        
+        this.createUI();
+    }
+    
+    /**
+     * 创建波次UI
+     */
+    createUI() {
+        const centerX = GameConfig.CANVAS_WIDTH / 2;
+        
+        // 波次标题（顶部中央）
+        this.waveText = this.scene.add.text(centerX, 50, '', {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '28px',
+            fontStyle: 'bold',
+            color: '#FFD700',
+            stroke: '#000000',
+            strokeThickness: 4
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
+        
+        // 进度文本（波次标题下方）
+        this.progressText = this.scene.add.text(centerX, 85, '', {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '18px',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 2
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
+        
+        // 倒计时文本（屏幕中央，大字）
+        this.countdownText = this.scene.add.text(centerX, GameConfig.CANVAS_HEIGHT / 2 - 50, '', {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '72px',
+            fontStyle: 'bold',
+            color: '#FF4500',
+            stroke: '#000000',
+            strokeThickness: 6
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(1001).setVisible(false);
+    }
+    
+    /**
+     * 开始新的波次
+     */
+    startWave() {
+        this.currentWave++;
+        this.waveCompleted = false;
+        this.enemiesSpawned = 0;
+        this.enemiesKilled = 0;
+        
+        // 计算本波敌人数量
+        this.enemiesRequired = this.waveConfig.baseEnemyCount + 
+            (this.currentWave - 1) * this.waveConfig.enemyIncrement;
+        
+        // 计算生成间隔（随波次递减）
+        this.currentSpawnInterval = Math.max(
+            this.waveConfig.minSpawnInterval,
+            this.waveConfig.spawnInterval * Math.pow(this.waveConfig.intervalDecay, this.currentWave - 1)
+        );
+        
+        // 显示波次开始
+        this.showWaveStart();
+    }
+    
+    /**
+     * 显示波次开始动画
+     */
+    showWaveStart() {
+        this.waveText.setText(`第 ${this.currentWave} 波`);
+        this.progressText.setText(`0 / ${this.enemiesRequired}`);
+        
+        // 倒计时
+        this.countdownValue = 3;
+        this.countdownText.setVisible(true);
+        this.countdownText.setText(this.countdownValue.toString());
+        
+        // 倒计时动画
+        this.countdownTimer = this.scene.time.addEvent({
+            delay: 1000,
+            callback: () => {
+                this.countdownValue--;
+                if (this.countdownValue > 0) {
+                    this.countdownText.setText(this.countdownValue.toString());
+                    // 脉冲动画
+                    this.scene.tweens.add({
+                        targets: this.countdownText,
+                        scale: { from: 1.2, to: 1 },
+                        duration: 300,
+                        ease: 'Back.easeOut'
+                    });
+                } else {
+                    this.countdownText.setText('开始!');
+                    this.scene.tweens.add({
+                        targets: this.countdownText,
+                        alpha: 0,
+                        scale: 1.5,
+                        duration: 500,
+                        onComplete: () => {
+                            this.countdownText.setVisible(false);
+                            this.countdownText.setAlpha(1);
+                            this.countdownText.setScale(1);
+                        }
+                    });
+                    
+                    // 开始生成敌人
+                    this.isWaveActive = true;
+                    this.startSpawning();
+                }
+            },
+            repeat: 3
+        });
+    }
+    
+    /**
+     * 开始生成敌人
+     */
+    startSpawning() {
+        if (this.spawnTimer) {
+            this.spawnTimer.remove();
+        }
+        
+        this.spawnTimer = this.scene.time.addEvent({
+            delay: this.currentSpawnInterval,
+            callback: () => this.spawnEnemy(),
+            loop: true
+        });
+        
+        // 立即生成第一只
+        this.spawnEnemy();
+    }
+    
+    /**
+     * 生成一只敌人
+     */
+    spawnEnemy() {
+        if (!this.isWaveActive) return;
+        if (this.enemiesSpawned >= this.enemiesRequired) {
+            // 已生成足够数量，停止生成
+            if (this.spawnTimer) {
+                this.spawnTimer.remove();
+                this.spawnTimer = null;
+            }
+            return;
+        }
+        
+        // 检查场上敌人数量
+        const currentEnemies = this.enemyManager.getEnemies().length;
+        if (currentEnemies >= this.waveConfig.maxConcurrentEnemies) {
+            return; // 场上敌人太多，等待
+        }
+        
+        // 是否生成精英怪
+        const isEliteWave = this.currentWave % this.waveConfig.eliteWaveInterval === 0;
+        const shouldSpawnElite = isEliteWave && 
+            this.enemiesSpawned === Math.floor(this.enemiesRequired / 2); // 在波次中间生成精英
+        
+        if (shouldSpawnElite) {
+            this.enemyManager.spawnEliteEnemy();
+        } else {
+            this.enemyManager.spawnNormalEnemy();
+        }
+        
+        this.enemiesSpawned++;
+    }
+    
+    /**
+     * 记录敌人死亡
+     */
+    onEnemyKilled() {
+        if (!this.isWaveActive) return;
+        
+        this.enemiesKilled++;
+        this.progressText.setText(`${this.enemiesKilled} / ${this.enemiesRequired}`);
+        
+        // 检查是否完成波次
+        if (this.enemiesKilled >= this.enemiesRequired) {
+            this.completeWave();
+        }
+    }
+    
+    /**
+     * 完成当前波次
+     */
+    completeWave() {
+        this.isWaveActive = false;
+        this.waveCompleted = true;
+        
+        if (this.spawnTimer) {
+            this.spawnTimer.remove();
+            this.spawnTimer = null;
+        }
+        
+        // 显示波次完成
+        this.showWaveComplete();
+    }
+    
+    /**
+     * 显示波次完成动画
+     */
+    showWaveComplete() {
+        const centerX = GameConfig.CANVAS_WIDTH / 2;
+        const centerY = GameConfig.CANVAS_HEIGHT / 2;
+        
+        // 创建完成文本
+        const completeText = this.scene.add.text(centerX, centerY - 50, 
+            `第 ${this.currentWave} 波 完成!`, {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '48px',
+            fontStyle: 'bold',
+            color: '#00FF00',
+            stroke: '#000000',
+            strokeThickness: 5
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(1002);
+        
+        // 动画
+        this.scene.tweens.add({
+            targets: completeText,
+            scale: { from: 0.5, to: 1.2 },
+            duration: 500,
+            ease: 'Back.easeOut',
+            onComplete: () => {
+                this.scene.time.delayedCall(1000, () => {
+                    this.scene.tweens.add({
+                        targets: completeText,
+                        alpha: 0,
+                        y: centerY - 100,
+                        duration: 500,
+                        onComplete: () => {
+                            completeText.destroy();
+                            // 触发天赋选择
+                            this.triggerTalentSelection();
+                        }
+                    });
+                });
+            }
+        });
+    }
+    
+    /**
+     * 触发天赋选择
+     */
+    triggerTalentSelection() {
+        // 调用 GameScene 的升级处理（复用升级面板）
+        if (this.scene.handleLevelUp) {
+            this.scene.handleLevelUp(this.currentWave);
+        }
+        
+        // 选择完成后会调用 onTalentSelected
+    }
+    
+    /**
+     * 天赋选择完成后调用
+     */
+    onTalentSelected() {
+        // 短暂延迟后开始下一波
+        this.scene.time.delayedCall(500, () => {
+            this.startWave();
+        });
+    }
+    
+    /**
+     * 获取当前波次
+     */
+    getCurrentWave() {
+        return this.currentWave;
+    }
+    
+    /**
+     * 获取波次进度信息
+     */
+    getProgress() {
+        return {
+            wave: this.currentWave,
+            killed: this.enemiesKilled,
+            required: this.enemiesRequired,
+            isActive: this.isWaveActive,
+            isCompleted: this.waveCompleted
+        };
+    }
+    
+    /**
+     * 获取当前难度系数
+     */
+    getDifficultyMultiplier() {
+        // 每波难度增加 10%
+        return 1 + (this.currentWave - 1) * 0.1;
+    }
+    
+    /**
+     * 更新方法
+     */
+    update(time) {
+        // 波次管理器的更新逻辑（如果需要）
+    }
+    
+    /**
+     * 销毁
+     */
+    destroy() {
+        if (this.spawnTimer) {
+            this.spawnTimer.remove();
+        }
+        if (this.countdownTimer) {
+            this.countdownTimer.remove();
+        }
+        if (this.waveText) {
+            this.waveText.destroy();
+        }
+        if (this.progressText) {
+            this.progressText.destroy();
+        }
+        if (this.countdownText) {
+            this.countdownText.destroy();
+        }
+    }
+}

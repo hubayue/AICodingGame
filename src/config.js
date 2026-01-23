@@ -109,7 +109,7 @@ export const GameConfig = {
           // Spine 特效配置
           SPINE_ASSET: 'effect_one',
           ANIM_NAME: 'fly_37',
-          SCALE: 0.4,
+          SCALE: 0.6,
           RADIUS: 20,
           ROTATION_OFFSET: 0,
           // 等级机制
@@ -130,7 +130,7 @@ export const GameConfig = {
           // Spine 特效配置
           SPINE_ASSET: 'effect_one',
           ANIM_NAME: 'fly_46',
-          SCALE: 0.4,
+          SCALE: 0.6,
           RADIUS: 15,
           ROTATION_OFFSET: 0,
           POISON_DURATION: 3000,
@@ -161,7 +161,7 @@ export const GameConfig = {
       COOLDOWN: 500,
       SPINE_ASSET: 'effect_one',
       ANIM_NAME: 'fly_2',
-      SCALE: 0.35,
+      SCALE: 0.5,
       RADIUS: 12,
       ROTATION_OFFSET: 0
   },
