@@ -254,7 +254,7 @@ export class GameScene extends Phaser.Scene {
    */
   playSpawnSequence() {
       // 1. 隐藏玩家
-      this.player.sprite.setVisible(false);
+      this.player.setVisible(false);
       if (this.player.directionIndicator) {
           this.player.directionIndicator.setVisible(false);
       }
@@ -283,7 +283,7 @@ export class GameScene extends Phaser.Scene {
       spawnSprite.on('animationupdate', (anim, frame) => {
           // 30帧动画，在第15帧时显示玩家
           if (frame.index === 15) {
-              this.player.sprite.setVisible(true);
+              this.player.setVisible(true);
               if (this.player.directionIndicator) {
                   this.player.directionIndicator.setVisible(true);
               }
@@ -294,7 +294,7 @@ export class GameScene extends Phaser.Scene {
       // 4. 监听动画结束
       spawnSprite.on('animationcomplete', () => {
           // 确保玩家一定显示 (防止帧更新跳过)
-          this.player.sprite.setVisible(true);
+          this.player.setVisible(true);
           if (this.player.directionIndicator) {
               this.player.directionIndicator.setVisible(true);
           }

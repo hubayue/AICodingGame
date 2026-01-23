@@ -1,6 +1,7 @@
 /**
  * 玩家类
  * 管理玩家角色的状态、移动、攻击和受伤逻辑
+ * 使用 Spine 骨骼动画
  */
 
 import { GameConfig } from '../config.js';
@@ -38,27 +39,37 @@ export class Player {
     this.dashCooldowns = [0, 0, 0]; // 每个充能的剩余冷却时间
     this.dashCooldownDuration = GameConfig.PLAYER.DASH_COOLDOWN;
     
-    // 创建精灵
-    // this.sprite = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, GameConfig.PLAYER.COLOR);
-    this.sprite = scene.physics.add.sprite(x, y, 'player_run');
+    // ========== Spine 角色创建 ==========
+    // 创建 Spine 对象 (Phaser 3.55.2 SpinePlugin 语法)
+    this.spineObject = scene.add.spine(x, y, 'hero_spine', 'stand', true);
+    this.spineObject.setScale(1.0); // 初始缩放为 1
     
-    // 调整大小 (保持宽高比)
-    // 原始帧 80x64. 之前缩小到 48px 高度，现在恢复原始大小以解决角色过小的问题
-    // const scale = 1.0;
-    // this.sprite.setScale(scale);
+    // 设置动画混合时间（使动画切换更平滑）
+    this.spineObject.setMix('stand', 'run', 0.2);
+    this.spineObject.setMix('run', 'stand', 0.2);
+    this.spineObject.setMix('stand', 'attack', 0.1);
+    this.spineObject.setMix('attack', 'stand', 0.2);
+    this.spineObject.setMix('run', 'attack', 0.1);
+    this.spineObject.setMix('attack', 'run', 0.2);
+    this.spineObject.setMix('stand', 'dead', 0.1);
+    this.spineObject.setMix('run', 'dead', 0.1);
     
-    // 动画缩放配置 (用于视觉平衡)
-    this.ANIM_SCALES = {
-        'player_run': 0.7,
-        'player_walk': 0.8,    // Walk 原图较高，缩小一点
-        'player_attack': 1.25, // Attack 原图较矮，放大一点
-        'player_dead': 1.0
-    };
+    // 创建不可见的物理容器（用于碰撞检测）
+    // Spine 对象本身没有物理 Body，需要借助一个容器
+    this.physicsContainer = scene.add.circle(x, y, GameConfig.PLAYER.RADIUS, 0x000000, 0);
+    scene.physics.add.existing(this.physicsContainer);
+    this.physicsContainer.body.setCircle(GameConfig.PLAYER.RADIUS);
+    
+    // 为了兼容现有代码，创建一个 sprite 代理对象
+    // 让 this.sprite 指向物理容器的 body，方便其他模块访问位置
+    this.sprite = this.physicsContainer;
+    this.sprite.texture = { key: 'hero_spine' }; // 兼容残影创建
     
     // 初始动画状态
-    this.playAnimation('player_run');
+    this.currentAnimation = 'stand';
     this.isAttacking = false;
     this.isDead = false;
+    this.facingRight = true; // 默认朝右
     
     // 初始属性
     this.moveSpeed = 200;
@@ -85,63 +96,38 @@ export class Player {
       0xffffff  // 白色
     );
     
-    // 启用物理引擎 (Already added via physics.add.sprite)
-    // scene.physics.add.existing(this.sprite);
+    // 监听攻击动画完成事件 (Phaser 3.55.2 SpinePlugin 语法)
+    this.spineObject.on('complete', (entry) => {
+        if (entry.animation.name === 'attack') {
+            this.isAttacking = false;
+            // 恢复之前的动画
+            if (this.isMoving) {
+                this.playSpineAnimation('run', true);
+            } else {
+                this.playSpineAnimation('stand', true);
+            }
+        }
+    });
     
-    // 设置碰撞边界
-    // 无限地图不需要世界边界限制
-    // this.sprite.body.setCollideWorldBounds(true);
-    
-    // 设置圆形碰撞体
-    // 碰撞半径 16. Offset 需要调整以居中
-    this.sprite.body.setCircle(GameConfig.PLAYER.RADIUS);
-    
-    // 手动调整 Offset 以便 Hitbox 在脚底或中心
-    // Sprite 原始 80x64. Scale 0.75 -> 60x48.
-    // Body Circle 16 (32 dia).
-    // setCircle 会自动计算 offset? 不一定完美。
-    // 通常 setCircle(radius, offsetX, offsetY)
-    // 这里我们先简单设置，如果偏了再调
-    this.sprite.body.setOffset(
-        (this.sprite.width - GameConfig.PLAYER.RADIUS * 2) / 2,
-        (this.sprite.height - GameConfig.PLAYER.RADIUS * 2) / 2
-    );
+    // 移动状态标记
+    this.isMoving = false;
   }
   
   /**
-   * 播放动画并应用对应的缩放
-   * @param {string} key - 动画 Key
-   * @param {boolean} ignoreIfPlaying - 如果正在播放则忽略
+   * 播放 Spine 动画
+   * @param {string} animName - 动画名称 (stand, run, attack, dead)
+   * @param {boolean} loop - 是否循环播放
    */
-  playAnimation(key, ignoreIfPlaying = false) {
-      if (ignoreIfPlaying && this.sprite.anims.currentAnim && this.sprite.anims.currentAnim.key === key && this.sprite.anims.isPlaying) {
-          return;
+  playSpineAnimation(animName, loop = true) {
+      if (this.currentAnimation === animName && animName !== 'attack') {
+          return; // 避免重复设置相同动画
       }
       
-      this.sprite.play(key, ignoreIfPlaying);
-      
-      // 应用缩放
-      const scale = this.ANIM_SCALES[key] || 1.0;
-      this.sprite.setScale(scale);
-      
-      // 调整 Offset (因为 Scale 变化可能会导致碰撞体偏移，需要重新居中)
-      // Body Size 是固定的 (setCircle(16))
-      // setOffset 是相对于 Sprite 左上角的
-      // Sprite 尺寸 = Frame Size * Scale
-      
-      // 简单起见，这里假设中心对齐
-      // 如果发现位置跳动，需要动态计算 offset
-      const radius = GameConfig.PLAYER.RADIUS;
-      const displayWidth = this.sprite.width; // Frame width
-      const displayHeight = this.sprite.height; // Frame height
-      
-      // setOffset 是基于未缩放的 Frame 坐标系的
-      this.sprite.body.setOffset(
-          (displayWidth - radius * 2) / 2,
-          (displayHeight - radius * 2) / 2
-      );
+      this.currentAnimation = animName;
+      // Phaser 3.55.2 SpinePlugin 使用 play() 方法
+      this.spineObject.play(animName, loop);
   }
-
+  
   /**
    * 更新方法（每帧调用）
    * @param {number} time - 游戏运行时间（毫秒）
@@ -165,13 +151,15 @@ export class Player {
     // 如果正在冲刺，只处理冲刺效果
     if (this.isDashing) {
         this.updateDash(time);
+        // 同步 Spine 对象位置
+        this.syncSpinePosition();
         return; // 冲刺期间不能控制移动和射击
     }
     
     // 如果正在攻击，限制移动（或减速）
     if (this.isAttacking) {
         // 攻击时定身
-        this.sprite.body.setVelocity(0, 0);
+        this.physicsContainer.body.setVelocity(0, 0);
     } else {
         // 处理移动输入
         this.handleMovement(cursors, wasd);
@@ -190,12 +178,22 @@ export class Player {
       this.handleAutoAttack(time, pointer, projectileManager);
     }
 
+    // 同步 Spine 对象位置到物理容器
+    this.syncSpinePosition();
+
     // Y-Sorting: 深度随 Y 坐标变化
-    this.sprite.setDepth(this.sprite.y);
+    this.spineObject.setDepth(this.physicsContainer.y);
     if (this.directionIndicator) {
         // 指示器放在角色脚下，深度比角色低一点，避免遮挡
-        this.directionIndicator.setDepth(this.sprite.y - 1);
+        this.directionIndicator.setDepth(this.physicsContainer.y - 1);
     }
+  }
+
+  /**
+   * 同步 Spine 对象位置到物理容器
+   */
+  syncSpinePosition() {
+      this.spineObject.setPosition(this.physicsContainer.x, this.physicsContainer.y);
   }
 
   /**
@@ -241,7 +239,7 @@ export class Player {
           this.dashEndTime = time + GameConfig.PLAYER.DASH_DURATION;
           
           // 设置冲刺速度
-          this.sprite.body.setVelocity(
+          this.physicsContainer.body.setVelocity(
               this.dashDirection.x * GameConfig.PLAYER.DASH_SPEED,
               this.dashDirection.y * GameConfig.PLAYER.DASH_SPEED
           );
@@ -300,18 +298,18 @@ export class Player {
       if (time >= this.dashEndTime) {
           this.isDashing = false;
           // 冲刺结束，重置速度为0，防止惯性滑行太远，下一帧 handleMovement 会接管
-          this.sprite.body.setVelocity(0, 0);
+          this.physicsContainer.body.setVelocity(0, 0);
           
           return;
       }
       
       // 强制维持冲刺速度（防止被物理碰撞或其他因素改变）
-      this.sprite.body.setVelocity(
+      this.physicsContainer.body.setVelocity(
           this.dashDirection.x * GameConfig.PLAYER.DASH_SPEED,
           this.dashDirection.y * GameConfig.PLAYER.DASH_SPEED
       );
 
-      // 生成残影
+      // 生成残影 (使用 Spine 快照)
       if (time - this.lastGhostTime >= GameConfig.PLAYER.DASH_GHOST_INTERVAL) {
           this.createDashGhost();
           this.lastGhostTime = time;
@@ -319,23 +317,20 @@ export class Player {
   }
 
   createDashGhost() {
-      // 使用当前角色的纹理和帧来创建残影
-      const texture = this.sprite.texture.key;
-      const frame = this.sprite.frame.name;
-      
-      const ghost = this.scene.add.sprite(this.sprite.x, this.sprite.y, texture, frame);
-      
-      // 同步缩放、翻转和显示大小
-      ghost.setScale(this.sprite.scaleX, this.sprite.scaleY);
-      ghost.setFlipX(this.sprite.flipX);
-      ghost.setFlipY(this.sprite.flipY);
-      
-      ghost.setAlpha(0.5);
-      ghost.setTint(0x3498db); // Blue tint for dash
+      // 对于 Spine 对象，我们创建一个简单的半透明圆形作为残影
+      // 真正的 Spine 残影需要更复杂的渲染，这里用简化方案
+      const ghost = this.scene.add.circle(
+          this.physicsContainer.x, 
+          this.physicsContainer.y, 
+          30, 
+          0x3498db, 
+          0.5
+      );
       
       this.scene.tweens.add({
           targets: ghost,
           alpha: 0,
+          scale: 1.5,
           duration: 300,
           onComplete: () => {
               ghost.destroy();
@@ -354,8 +349,8 @@ export class Player {
     if (time - this.lastFireTime >= GameConfig.PROJECTILE.FIRE_RATE) {
       // 发射灵气弹
       projectileManager.createProjectile(
-        this.sprite.x,
-        this.sprite.y,
+        this.physicsContainer.x,
+        this.physicsContainer.y,
         pointer.worldX,
         pointer.worldY
       );
@@ -372,8 +367,8 @@ export class Player {
   handleRotation(pointer) {
     // 计算玩家到鼠标的角度
     const angle = Phaser.Math.Angle.Between(
-      this.sprite.x,
-      this.sprite.y,
+      this.physicsContainer.x,
+      this.physicsContainer.y,
       pointer.worldX,
       pointer.worldY
     );
@@ -382,14 +377,17 @@ export class Player {
     this.directionIndicator.setRotation(angle + Math.PI / 2); // +90度因为三角形默认朝上
     
     // 更新指示器位置（放在角色脚下）
-    // 角色高度约 64，中心在 (x,y)，脚下大约是 y + 25
-    this.directionIndicator.setPosition(this.sprite.x, this.sprite.y + 25);
+    this.directionIndicator.setPosition(this.physicsContainer.x, this.physicsContainer.y + 25);
 
-    // 翻转精灵 (假定精灵默认朝右)
-    if (pointer.worldX < this.sprite.x) {
-        this.sprite.setFlipX(true);
-    } else {
-        this.sprite.setFlipX(false);
+    // Spine 对象翻转：使用 setScale 的负值来翻转
+    // 默认朝右，鼠标在左边时翻转
+    const shouldFaceLeft = pointer.worldX < this.physicsContainer.x;
+    if (shouldFaceLeft && this.facingRight) {
+        this.spineObject.setScale(-1, 1);
+        this.facingRight = false;
+    } else if (!shouldFaceLeft && !this.facingRight) {
+        this.spineObject.setScale(1, 1);
+        this.facingRight = true;
     }
   }
   
@@ -403,16 +401,8 @@ export class Player {
       this.isAttacking = true;
       this.lastAttackTime = time;
       
-      // 播放攻击动画
-      // 使用 playAnimation 自动应用 Scale 配置
-      this.playAnimation('player_attack');
-      
-      // 动画结束回调
-      this.sprite.once('animationcomplete', () => {
-          this.isAttacking = false;
-          // 恢复 Run 或 Idle
-          this.playAnimation('player_run', true);
-      });
+      // 播放攻击动画 (不循环)
+      this.playSpineAnimation('attack', false);
       
       // 触发伤害逻辑 (AOE 或 投射物)
       this.performMeleeAttack();
@@ -431,11 +421,17 @@ export class Player {
       
       enemies.forEach(enemy => {
           if (!enemy.active) return;
-          const dist = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, enemy.sprite.x, enemy.sprite.y);
+          const dist = Phaser.Math.Distance.Between(
+              this.physicsContainer.x, this.physicsContainer.y, 
+              enemy.sprite.x, enemy.sprite.y
+          );
           if (dist < range) {
               // 判定方向：必须在角色前方扇形区域? 简单起见，圆形判定
               // 击退
-              const angle = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y, enemy.sprite.x, enemy.sprite.y);
+              const angle = Phaser.Math.Angle.Between(
+                  this.physicsContainer.x, this.physicsContainer.y, 
+                  enemy.sprite.x, enemy.sprite.y
+              );
               enemy.sprite.body.setVelocity(
                   Math.cos(angle) * 400,
                   Math.sin(angle) * 400
@@ -445,7 +441,10 @@ export class Player {
               
               // 飘字
               if (this.scene.floatingTextManager) {
-                  this.scene.floatingTextManager.showText(enemy.sprite.x, enemy.sprite.y - 20, damage.toString(), '#ffffff');
+                  this.scene.floatingTextManager.showText(
+                      enemy.sprite.x, enemy.sprite.y - 20, 
+                      damage.toString(), '#ffffff'
+                  );
               }
               
               if (isKilled) {
@@ -488,16 +487,19 @@ export class Player {
     }
 
     // 动画控制
-      if (velocityX !== 0 || velocityY !== 0) {
-          // 移动中播放 Run
-          this.playAnimation('player_run', true);
-      } else {
-          // 静止时也继续播放动画 (原地踏步)
-          this.playAnimation('player_run', true);
-      }
+    const wasMoving = this.isMoving;
+    this.isMoving = (velocityX !== 0 || velocityY !== 0);
+    
+    if (this.isMoving && !this.isAttacking) {
+        // 移动中播放 Run
+        this.playSpineAnimation('run', true);
+    } else if (!this.isMoving && !this.isAttacking && wasMoving) {
+        // 停止移动时切换到站立
+        this.playSpineAnimation('stand', true);
+    }
     
     // 应用速度
-    this.sprite.body.setVelocity(
+    this.physicsContainer.body.setVelocity(
       velocityX * GameConfig.PLAYER.SPEED,
       velocityY * GameConfig.PLAYER.SPEED
     );
@@ -536,13 +538,13 @@ export class Player {
       this.isDead = true;
       
       // 停止移动
-      this.sprite.body.setVelocity(0, 0);
+      this.physicsContainer.body.setVelocity(0, 0);
       
-      // 播放死亡动画
-      this.playAnimation('player_dead');
+      // 播放死亡动画 (不循环)
+      this.playSpineAnimation('dead', false);
       
       // 禁用碰撞
-      this.sprite.body.enable = false;
+      this.physicsContainer.body.enable = false;
       
       // Game Over 逻辑
       this.scene.time.delayedCall(2000, () => {
@@ -560,14 +562,14 @@ export class Player {
   startBlinkEffect(time) {
     // 使用 Phaser Tween 实现闪烁效果
     this.scene.tweens.add({
-      targets: [this.sprite, this.directionIndicator],
+      targets: [this.spineObject, this.directionIndicator],
       alpha: 0.3,
       duration: GameConfig.PLAYER.BLINK_INTERVAL,
       yoyo: true,
       repeat: Math.floor(GameConfig.PLAYER.INVINCIBILITY_DURATION / (GameConfig.PLAYER.BLINK_INTERVAL * 2)) - 1,
       onComplete: () => {
         // 恢复完全不透明
-        this.sprite.alpha = 1;
+        this.spineObject.alpha = 1;
         this.directionIndicator.alpha = 1;
       }
     });
@@ -584,15 +586,30 @@ export class Player {
   }
   
   /**
+   * 设置玩家可见性（同时控制 Spine 对象和物理容器）
+   * @param {boolean} visible - 是否可见
+   */
+  setVisible(visible) {
+    if (this.spineObject) {
+      this.spineObject.setVisible(visible);
+    }
+    if (this.physicsContainer) {
+      this.physicsContainer.setVisible(visible);
+    }
+  }
+  
+  /**
    * 销毁玩家对象
    */
   destroy() {
-    if (this.sprite) {
-      this.sprite.destroy();
+    if (this.spineObject) {
+      this.spineObject.destroy();
+    }
+    if (this.physicsContainer) {
+      this.physicsContainer.destroy();
     }
     if (this.directionIndicator) {
       this.directionIndicator.destroy();
     }
   }
 }
-

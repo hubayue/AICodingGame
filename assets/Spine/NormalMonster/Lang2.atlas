@@ -1,0 +1,139 @@
+
+Lang2.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+houzhi-01
+  rotate: true
+  xy: 243, 99
+  size: 58, 106
+  orig: 58, 106
+  offset: 0, 0
+  index: -1
+houzhi-02
+  rotate: true
+  xy: 104, 94
+  size: 90, 137
+  orig: 90, 137
+  offset: 0, 0
+  index: -1
+houzhi-R
+  rotate: true
+  xy: 352, 300
+  size: 97, 132
+  orig: 97, 132
+  offset: 0, 0
+  index: -1
+houzhi-R2
+  rotate: true
+  xy: 352, 232
+  size: 66, 129
+  orig: 66, 129
+  offset: 0, 0
+  index: -1
+qianzhi-01
+  rotate: true
+  xy: 351, 90
+  size: 81, 114
+  orig: 81, 114
+  offset: 0, 0
+  index: -1
+qianzhi-02
+  rotate: false
+  xy: 2, 114
+  size: 100, 166
+  orig: 100, 166
+  offset: 0, 0
+  index: -1
+qianzhi-03
+  rotate: false
+  xy: 2, 9
+  size: 77, 103
+  orig: 77, 103
+  offset: 0, 0
+  index: -1
+qianzhuaL
+  rotate: false
+  xy: 348, 173
+  size: 96, 57
+  orig: 96, 57
+  offset: 0, 0
+  index: -1
+shenti-01
+  rotate: false
+  xy: 2, 282
+  size: 348, 228
+  orig: 348, 228
+  offset: 0, 0
+  index: -1
+tou-01
+  rotate: true
+  xy: 257, 159
+  size: 121, 89
+  orig: 121, 89
+  offset: 0, 0
+  index: -1
+tou-02
+  rotate: false
+  xy: 352, 399
+  size: 146, 111
+  orig: 147, 114
+  offset: 0, 3
+  index: -1
+tou-03
+  rotate: true
+  xy: 486, 361
+  size: 36, 24
+  orig: 38, 26
+  offset: 1, 1
+  index: -1
+tou03
+  rotate: false
+  xy: 81, 101
+  size: 11, 11
+  orig: 13, 13
+  offset: 1, 1
+  index: -1
+wiba
+  rotate: false
+  xy: 104, 186
+  size: 151, 94
+  orig: 151, 94
+  offset: 0, 0
+  index: -1
+yanpi
+  rotate: false
+  xy: 337, 90
+  size: 8, 7
+  orig: 10, 9
+  offset: 1, 1
+  index: -1
+yingzi_01
+  rotate: false
+  xy: 81, 40
+  size: 175, 52
+  orig: 175, 52
+  offset: 0, 0
+  index: -1
+zhua-02
+  rotate: false
+  xy: 337, 37
+  size: 100, 51
+  orig: 100, 51
+  offset: 0, 0
+  index: -1
+zhua-03
+  rotate: false
+  xy: 258, 40
+  size: 77, 57
+  orig: 77, 57
+  offset: 0, 0
+  index: -1
+zhua-R
+  rotate: false
+  xy: 439, 39
+  size: 71, 49
+  orig: 71, 51
+  offset: 0, 0
+  index: -1

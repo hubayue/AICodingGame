@@ -106,11 +106,14 @@ export class LoadingScene extends Phaser.Scene {
 
         // ========== 预加载 GameScene 资源 ==========
         
-        // 玩家动画
+        // 玩家动画 (序列帧 - 保留作为后备)
         this.load.spritesheet('player_attack', 'assets/images/player_attack.png', { frameWidth: 128, frameHeight: 83 });
         this.load.spritesheet('player_dead', 'assets/images/player_dead.png', { frameWidth: 128, frameHeight: 99 });
         this.load.spritesheet('player_run', 'assets/images/player_run.png', { frameWidth: 128, frameHeight: 104 });
         this.load.spritesheet('player_walk', 'assets/images/player_walk.png', { frameWidth: 128, frameHeight: 134 });
+        
+        // 玩家 Spine 动画 (Phaser 3.55.2 SpinePlugin 语法)
+        this.load.spine('hero_spine', 'assets/Spine/Hero/guanyu.json', 'assets/Spine/Hero/guanyu.atlas', true);
         
         // 出生特效
         this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {

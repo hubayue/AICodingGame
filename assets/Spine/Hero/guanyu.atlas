@@ -1,0 +1,279 @@
+
+guanyu.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+dao0001
+  rotate: true
+  xy: 824, 334
+  size: 81, 62
+  orig: 114, 121
+  offset: 8, 11
+  index: -1
+dao0002
+  rotate: false
+  xy: 698, 219
+  size: 103, 117
+  orig: 114, 121
+  offset: 4, 4
+  index: -1
+dao0003
+  rotate: false
+  xy: 745, 53
+  size: 97, 116
+  orig: 114, 121
+  offset: 15, 4
+  index: -1
+dao0004
+  rotate: false
+  xy: 893, 315
+  size: 94, 89
+  orig: 114, 121
+  offset: 17, 30
+  index: -1
+eye
+  rotate: false
+  xy: 426, 3
+  size: 25, 9
+  orig: 25, 9
+  offset: 0, 0
+  index: -1
+head
+  rotate: true
+  xy: 504, 14
+  size: 131, 160
+  orig: 131, 160
+  offset: 0, 0
+  index: -1
+l_arm
+  rotate: true
+  xy: 803, 278
+  size: 54, 80
+  orig: 54, 80
+  offset: 0, 0
+  index: -1
+l_foot
+  rotate: false
+  xy: 402, 10
+  size: 22, 32
+  orig: 22, 38
+  offset: 0, 3
+  index: -1
+l_foot_a
+  rotate: true
+  xy: 371, 10
+  size: 32, 29
+  orig: 42, 29
+  offset: 6, 0
+  index: -1
+l_hand
+  rotate: false
+  xy: 2, 2
+  size: 45, 40
+  orig: 45, 40
+  offset: 0, 0
+  index: -1
+l_shoulder
+  rotate: false
+  xy: 698, 171
+  size: 95, 46
+  orig: 95, 72
+  offset: 0, 13
+  index: -1
+l_shoulder02
+  rotate: true
+  xy: 824, 417
+  size: 93, 62
+  orig: 93, 62
+  offset: 0, 0
+  index: -1
+l_shoulder04
+  rotate: false
+  xy: 745, 2
+  size: 52, 49
+  orig: 52, 49
+  offset: 0, 0
+  index: -1
+l_shoulder_1
+  rotate: true
+  xy: 893, 406
+  size: 104, 107
+  orig: 105, 115
+  offset: 0, 0
+  index: -1
+l_shoulder_2
+  rotate: false
+  xy: 49, 2
+  size: 31, 40
+  orig: 31, 40
+  offset: 0, 0
+  index: -1
+l_upper_leg
+  rotate: false
+  xy: 551, 337
+  size: 89, 173
+  orig: 89, 173
+  offset: 0, 0
+  index: -1
+r_arm
+  rotate: true
+  xy: 799, 3
+  size: 48, 92
+  orig: 48, 92
+  offset: 0, 0
+  index: -1
+r_arm_2
+  rotate: true
+  xy: 695, 338
+  size: 26, 71
+  orig: 26, 71
+  offset: 0, 0
+  index: -1
+r_foot
+  rotate: true
+  xy: 443, 16
+  size: 29, 28
+  orig: 44, 28
+  offset: 8, 0
+  index: -1
+r_hand
+  rotate: false
+  xy: 82, 3
+  size: 29, 39
+  orig: 32, 39
+  offset: 1, 0
+  index: -1
+r_hand_1
+  rotate: false
+  xy: 453, 3
+  size: 8, 11
+  orig: 8, 11
+  offset: 0, 0
+  index: -1
+r_shoulder
+  rotate: false
+  xy: 113, 4
+  size: 61, 38
+  orig: 61, 40
+  offset: 0, 0
+  index: -1
+r_shoulder_1
+  rotate: false
+  xy: 422, 47
+  size: 80, 98
+  orig: 80, 99
+  offset: 0, 0
+  index: -1
+r_upper_leg
+  rotate: false
+  xy: 422, 147
+  size: 86, 174
+  orig: 86, 174
+  offset: 0, 0
+  index: -1
+shadow
+  rotate: false
+  xy: 294, 10
+  size: 75, 32
+  orig: 78, 34
+  offset: 1, 0
+  index: -1
+torso
+  rotate: false
+  xy: 176, 7
+  size: 116, 35
+  orig: 116, 53
+  offset: 0, 9
+  index: -1
+torso11_1
+  rotate: false
+  xy: 768, 341
+  size: 46, 23
+  orig: 46, 23
+  offset: 0, 0
+  index: -1
+torso_1
+  rotate: false
+  xy: 666, 8
+  size: 77, 161
+  orig: 77, 161
+  offset: 0, 0
+  index: -1
+torso_10
+  rotate: false
+  xy: 422, 323
+  size: 127, 187
+  orig: 127, 187
+  offset: 0, 0
+  index: -1
+torso_11
+  rotate: false
+  xy: 510, 147
+  size: 72, 174
+  orig: 72, 174
+  offset: 0, 0
+  index: -1
+torso_1101
+  rotate: false
+  xy: 844, 111
+  size: 62, 70
+  orig: 62, 70
+  offset: 0, 0
+  index: -1
+torso_4
+  rotate: false
+  xy: 426, 15
+  size: 15, 30
+  orig: 15, 30
+  offset: 0, 0
+  index: -1
+torso_6
+  rotate: false
+  xy: 695, 366
+  size: 127, 144
+  orig: 127, 144
+  offset: 0, 0
+  index: -1
+torso_8
+  rotate: false
+  xy: 473, 24
+  size: 29, 21
+  orig: 29, 21
+  offset: 0, 0
+  index: -1
+torso_9
+  rotate: true
+  xy: 473, 7
+  size: 15, 21
+  orig: 15, 21
+  offset: 0, 0
+  index: -1
+toujin1
+  rotate: false
+  xy: 642, 360
+  size: 51, 150
+  orig: 51, 150
+  offset: 0, 0
+  index: -1
+weapon
+  rotate: false
+  xy: 2, 44
+  size: 418, 466
+  orig: 418, 466
+  offset: 0, 0
+  index: -1
+weiba
+  rotate: true
+  xy: 584, 171
+  size: 164, 112
+  orig: 164, 112
+  offset: 0, 0
+  index: -1
+xianglian
+  rotate: true
+  xy: 803, 183
+  size: 93, 89
+  orig: 93, 89
+  offset: 0, 0
+  index: -1

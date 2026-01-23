@@ -23,6 +23,12 @@ const config = {
       gravity: { y: 0 }  // 顶视角游戏，无重力
     }
   },
+  // Spine 插件配置 (使用 Phaser 3.55.2 SpinePlugin)
+  plugins: {
+    scene: [
+      { key: 'SpinePlugin', plugin: window.SpinePlugin, mapping: 'spine' }
+    ]
+  },
   // 场景列表
   scene: [MainMenuScene, MentalSeaScene, LoadingScene, GameScene]
 };
