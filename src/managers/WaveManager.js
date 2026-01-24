@@ -363,8 +363,9 @@ export class WaveManager {
      */
     triggerTalentSelection() {
         // 调用 GameScene 的升级处理（复用升级面板）
+        // 第二个参数 true 表示这是波次完成触发的，不是经验升级触发的
         if (this.scene.handleLevelUp) {
-            this.scene.handleLevelUp(this.currentWave);
+            this.scene.handleLevelUp(this.currentWave, true);
         }
         
         // 选择完成后会调用 onTalentSelected

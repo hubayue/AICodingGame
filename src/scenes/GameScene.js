@@ -432,8 +432,9 @@ export class GameScene extends Phaser.Scene {
   /**
    * 处理升级事件 / 波次完成天赋选择
    * @param {number} newLevel 
+   * @param {boolean} isWaveComplete - 是否是波次完成触发的（而非经验升级）
    */
-  handleLevelUp(newLevel) {
+  handleLevelUp(newLevel, isWaveComplete = false) {
     // 暂停游戏
     this.isPaused = true;
 
@@ -450,8 +451,9 @@ export class GameScene extends Phaser.Scene {
         // 恢复游戏
         this.isPaused = false;
         
-        // 波次模式：通知WaveManager开始下一波
-        if (this.useWaveMode && this.waveManager) {
+        // 只有波次完成触发的三选一才会开始下一波
+        // 经验升级触发的三选一不应影响当前波次进度
+        if (isWaveComplete && this.useWaveMode && this.waveManager) {
             this.waveManager.onTalentSelected();
         }
     });
