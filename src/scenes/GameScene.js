@@ -282,10 +282,10 @@ export class GameScene extends Phaser.Scene {
       
       const spawnSprite = this.add.sprite(
           this.player.sprite.x, 
-          this.player.sprite.y + 20, // 稍微向下一点，让光柱笼罩全身
+          this.player.sprite.y-70, // 调整Y偏移，让光柱中心与角色对齐
           'spawn_effect'
       );
-      spawnSprite.setOrigin(0.5, 0.9); // 锚点设在底部附近
+      spawnSprite.setOrigin(0.5, 0.8); // 调整锚点，让光柱底部与角色脚底对齐
       spawnSprite.setDepth(this.player.sprite.y + 100); // 确保在最上层
       spawnSprite.play('spawn_anim');
 

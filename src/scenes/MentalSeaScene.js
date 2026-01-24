@@ -942,10 +942,10 @@ export class MentalSeaScene extends Phaser.Scene {
                 });
             }
             
-            // 成功文字
+            // 成功文字 - 显示在顶部空白区域
             const successText = this.add.text(
                 centerX,
-                centerY - 50,
+                120, // 上移到顶部区域
                 `恭喜道友！破茧成蝶\n晋升【${this.nextRealm.name}】！`,
                 {
                     fontFamily: '"Microsoft YaHei", "SimHei", sans-serif',
@@ -964,27 +964,6 @@ export class MentalSeaScene extends Phaser.Scene {
                 scale: 1,
                 duration: 500,
                 ease: 'Back.out'
-            });
-            
-            // 新称号显示
-            const newTitle = this.add.text(
-                centerX,
-                centerY + 60,
-                `称号进化: ${this.currentRealm.title} → ${this.nextRealm.title}`,
-                {
-                    fontFamily: '"Microsoft YaHei", sans-serif',
-                    fontSize: '24px',
-                    color: '#88ff88',
-                    stroke: '#000000',
-                    strokeThickness: 2
-                }
-            ).setOrigin(0.5).setDepth(400).setAlpha(0);
-            
-            this.tweens.add({
-                targets: newTitle,
-                alpha: 1,
-                duration: 500,
-                delay: 300
             });
             
             // 2秒后结束
