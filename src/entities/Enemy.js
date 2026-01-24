@@ -68,8 +68,13 @@ export class Enemy {
     this.flipCooldown = 200; // 翻转冷却时间（毫秒）
     
     // 攻击距离控制
-    this.minAttackDistance = 35; // 最小攻击距离，保持这个距离不会重叠
-    this.attackRange = 50; // 攻击判定范围
+    this.minAttackDistance = 50; // 最小保持距离（视觉上不会重叠）
+    this.attackRange = 60; // 攻击判定范围（大于 minAttackDistance）
+    
+    // 攻击冷却控制
+    this.lastAttackTime = 0;
+    this.attackCooldown = 1000; // 攻击冷却时间（毫秒）
+    this.hasDealtDamageThisAttack = false; // 本次攻击是否已造成伤害
     
     // 监听动画完成事件
     this.spineObject.on('complete', (entry) => {
@@ -179,24 +184,36 @@ export class Enemy {
       playerX, playerY
     );
     
-    // 检查是否已经在攻击范围内
+    // 攻击和移动逻辑
     if (distanceToPlayer <= this.attackRange) {
-      // 在攻击范围内，停止移动并攻击
-      this.physicsContainer.body.setVelocity(0, 0);
+      // 在攻击范围内
       
-      // 如果没有在攻击，发起攻击
-      if (!this.isAttacking) {
-        this.playAttackAnimation();
+      // 如果太近了，尝试后退保持最小距离
+      if (distanceToPlayer < this.minAttackDistance) {
+        // 向远离玩家的方向移动
+        const retreatAngle = angle + Math.PI; // 反方向
+        const retreatSpeed = GameConfig.ENEMY.SPEED * 0.5; // 后退速度较慢
+        this.physicsContainer.body.setVelocity(
+          Math.cos(retreatAngle) * retreatSpeed,
+          Math.sin(retreatAngle) * retreatSpeed
+        );
+      } else {
+        // 在理想攻击距离，停止移动
+        this.physicsContainer.body.setVelocity(0, 0);
       }
-    } else if (distanceToPlayer > this.minAttackDistance) {
-      // 追击玩家
+      
+      // 检查攻击冷却，发起攻击
+      if (!this.isAttacking && (time - this.lastAttackTime >= this.attackCooldown)) {
+        this.playAttackAnimation();
+        this.lastAttackTime = time;
+        this.hasDealtDamageThisAttack = false;
+      }
+    } else {
+      // 在攻击范围外，追击玩家
       this.physicsContainer.body.setVelocity(
         Math.cos(angle) * GameConfig.ENEMY.SPEED,
         Math.sin(angle) * GameConfig.ENEMY.SPEED
       );
-    } else {
-      // 太近了，停止移动
-      this.physicsContainer.body.setVelocity(0, 0);
     }
     
     // 面向处理：基于玩家位置，并添加翻转冷却防止疯狂翻转

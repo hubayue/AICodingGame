@@ -85,8 +85,13 @@ export class EliteEnemy {
     this.flipCooldown = 200; // 翻转冷却时间（毫秒）
     
     // 攻击距离控制
-    this.minAttackDistance = 50; // 最小攻击距离，保持这个距离不会重叠
-    this.attackRange = 70; // 攻击判定范围
+    this.minAttackDistance = 60; // 最小保持距离（视觉上不会重叠）
+    this.attackRange = 80; // 攻击判定范围（精英怪攻击范围更大）
+    
+    // 攻击冷却控制
+    this.lastAttackTime = 0;
+    this.attackCooldown = 1200; // 攻击冷却时间（毫秒，精英怪攻击较慢）
+    this.hasDealtDamageThisAttack = false; // 本次攻击是否已造成伤害
     
     // 动画速度控制
     this.normalAnimSpeed = 1.5;      // 正常移动动画速度
@@ -212,14 +217,29 @@ export class EliteEnemy {
     // 计算分离力（避免与其他精英怪重叠）
     const separationForce = this.calculateSeparationForce();
     
-    // 检查是否已经在攻击范围内
+    // 攻击和移动逻辑
     if (distanceToPlayer <= this.attackRange) {
-      // 在攻击范围内，停止移动并攻击
-      this.physicsContainer.body.setVelocity(0, 0);
+      // 在攻击范围内
       
-      // 如果没有在攻击，发起攻击
-      if (!this.isAttacking) {
+      // 如果太近了，尝试后退保持最小距离
+      if (distanceToPlayer < this.minAttackDistance) {
+        // 向远离玩家的方向移动
+        const retreatAngle = angle + Math.PI; // 反方向
+        const retreatSpeed = this.config.SPEED * 0.5; // 后退速度较慢
+        this.physicsContainer.body.setVelocity(
+          Math.cos(retreatAngle) * retreatSpeed + separationForce.x,
+          Math.sin(retreatAngle) * retreatSpeed + separationForce.y
+        );
+      } else {
+        // 在理想攻击距离，停止移动
+        this.physicsContainer.body.setVelocity(separationForce.x, separationForce.y);
+      }
+      
+      // 检查攻击冷却，发起攻击
+      if (!this.isAttacking && (time - this.lastAttackTime >= this.attackCooldown)) {
         this.playAttackAnimation();
+        this.lastAttackTime = time;
+        this.hasDealtDamageThisAttack = false;
       }
     } else if (distanceToPlayer <= this.minAttackDistance + 20) {
       // 太近了，只应用分离力，不追击
@@ -228,7 +248,7 @@ export class EliteEnemy {
         separationForce.y
       );
     } else {
-      // 设置速度向量（追击方向 + 分离力）
+      // 在攻击范围外，追击玩家
       const baseVelX = Math.cos(angle) * this.config.SPEED;
       const baseVelY = Math.sin(angle) * this.config.SPEED;
       

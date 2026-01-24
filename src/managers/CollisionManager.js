@@ -85,18 +85,32 @@ export class CollisionManager {
   }
   
   /**
-   * 检测玩家与敌人的碰撞
+   * 检测玩家与敌人的碰撞（基于攻击范围和攻击状态）
    * @param {number} time - 当前游戏时间
    */
   checkPlayerEnemyCollisions(time) {
     // 获取所有敌人（包括精英怪）
     const enemies = this.enemyManager.getEnemies();
     
-    // 遍历所有敌人，检测与玩家的碰撞
+    // 遍历所有敌人，检测攻击伤害
     for (const enemy of enemies) {
       if (!enemy.active) continue;
-      if (this.scene.physics.overlap(this.player.sprite, enemy.sprite)) {
+      
+      // 计算与玩家的距离
+      const distanceToPlayer = Phaser.Math.Distance.Between(
+        enemy.sprite.x, enemy.sprite.y,
+        this.player.sprite.x, this.player.sprite.y
+      );
+      
+      // 判定条件：
+      // 1. 怪物正在攻击中
+      // 2. 玩家在怪物的攻击范围内
+      // 3. 本次攻击尚未造成伤害（防止单次攻击多次伤害）
+      if (enemy.isAttacking && 
+          distanceToPlayer <= enemy.attackRange && 
+          !enemy.hasDealtDamageThisAttack) {
         this.handlePlayerEnemyCollision(this.player, enemy, time);
+        enemy.hasDealtDamageThisAttack = true; // 标记本次攻击已造成伤害
       }
     }
   }
