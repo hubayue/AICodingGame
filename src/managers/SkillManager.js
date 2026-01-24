@@ -249,6 +249,10 @@ export class SkillManager {
     
     /**
      * 释放飞剑术
+     * Lv1: 穿透2个敌人
+     * Lv2: 齐射3枚，每枚穿透2个敌人
+     * Lv3: 齐射5枚，每枚穿透3个敌人
+     * Lv4: 齐射5枚，追踪+弹射2次（不穿透）
      */
     castFlyingSword(level, config, playerX, playerY, targetX, targetY) {
         try {
@@ -260,26 +264,30 @@ export class SkillManager {
             }
             
             const pierce = levelConfig ? levelConfig.pierce : true;
-            const pierceCount = levelConfig ? (levelConfig.pierceCount || 1) : 3; // 修复可能的 undefined
+            const pierceCount = levelConfig ? (levelConfig.pierceCount || 2) : 2;
             const tracking = levelConfig ? (levelConfig.tracking || false) : false;
-            const trackingCount = levelConfig ? (levelConfig.trackingCount || 0) : 0;
             const multishot = levelConfig ? (levelConfig.multishot || 1) : 1;
-            const damageDecay = levelConfig ? (levelConfig.damageDecay || [1.0]) : [1.0];
+            const bounceMode = levelConfig ? (levelConfig.bounceMode || false) : false;
+            const bounceCount = levelConfig ? (levelConfig.bounceCount || 0) : 0;
             
             // 计算最终伤害: 玩家喵法 × 技能系数 × 境界倍率
-            // 技能系数 = 配置伤害 / 10 (以10为基准)
             const skillCoeff = config.DAMAGE / 10;
             const finalDamage = Math.floor(this.player.baseDamage * skillCoeff * this.player.realmMultiplier);
             
-            console.log(`释放飞剑术 Lv${level}: multishot=${multishot}, tracking=${tracking}, damage=${finalDamage}`);
+            console.log(`释放飞剑术 Lv${level}: multishot=${multishot}, pierce=${pierce}, pierceCount=${pierceCount}, tracking=${tracking}, bounceMode=${bounceMode}, damage=${finalDamage}`);
             
             // 计算基础角度
             const baseAngle = Math.atan2(targetY - playerY, targetX - playerX);
             
-            // 齐射角度偏移（Lv3 三弹）
-            const angleOffsets = multishot === 3 
-                ? [-15 * Math.PI / 180, 0, 15 * Math.PI / 180]
-                : [0];
+            // 根据 multishot 数量计算角度偏移
+            let angleOffsets = [0];
+            if (multishot === 3) {
+                // 3枚齐射：-15°, 0°, +15°
+                angleOffsets = [-15, 0, 15].map(deg => deg * Math.PI / 180);
+            } else if (multishot === 5) {
+                // 5枚齐射：-20°, -10°, 0°, +10°, +20°
+                angleOffsets = [-20, -10, 0, 10, 20].map(deg => deg * Math.PI / 180);
+            }
             
             for (const offset of angleOffsets) {
                 const angle = baseAngle + offset;
@@ -291,7 +299,7 @@ export class SkillManager {
                     playerX, playerY,
                     projTargetX, projTargetY,
                     {
-                        damage: finalDamage,  // 使用境界属性计算的伤害
+                        damage: finalDamage,
                         speed: config.SPEED,
                         spineAsset: config.SPINE_ASSET,
                         animName: config.ANIM_NAME,
@@ -301,8 +309,8 @@ export class SkillManager {
                         pierce: pierce,
                         pierceCount: pierceCount,
                         tracking: tracking,
-                        trackingCount: trackingCount,
-                        damageDecay: damageDecay,
+                        bounceMode: bounceMode,      // Lv4 弹射模式
+                        bounceCount: bounceCount,    // 弹射次数
                         color: config.COLOR
                     }
                 );

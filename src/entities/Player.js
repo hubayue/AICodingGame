@@ -121,6 +121,9 @@ export class Player {
     this.lastAttackTime = 0;
     this.attackCooldown = 500; // ms
     
+    // 普攻计数器（用于触发重箭）
+    this.basicAttackCount = 0;
+    
     // 添加视觉指示器（一个小三角形指向鼠标方向）
     this.directionIndicator = scene.add.triangle(
       x, y,
@@ -584,20 +587,41 @@ export class Player {
       // 获取发射位置（从手臂骨骼）
       const spawnPos = this.getProjectileSpawnPosition();
       
-      // 使用配置中的普攻设置
+      // 普攻计数器累加
+      this.basicAttackCount++;
+      
+      // 判断是否触发重箭
+      const heavyArrowInterval = GameConfig.BASIC_ATTACK.HEAVY_ARROW_INTERVAL || 3;
+      const isHeavyArrow = this.basicAttackCount >= heavyArrowInterval;
+      
+      if (isHeavyArrow) {
+          // 重置计数器
+          this.basicAttackCount = 0;
+          // 发射重箭
+          this.fireHeavyArrow(spawnPos.x, spawnPos.y, targetX, targetY);
+      } else {
+          // 发射普通箭
+          this.fireNormalArrow(spawnPos.x, spawnPos.y, targetX, targetY);
+      }
+  }
+  
+  /**
+   * 发射普通箭矢
+   */
+  fireNormalArrow(startX, startY, targetX, targetY) {
       const basicAttackConfig = GameConfig.BASIC_ATTACK;
       
       // 计算最终伤害: 基础喵法 * 境界倍率
       const finalDamage = Math.floor(this.baseDamage * this.realmMultiplier);
       
-      // 创建 Spine 子弹
+      // 创建普通 Spine 子弹
       this.scene.projectileManager.createSpineProjectile(
-          spawnPos.x,
-          spawnPos.y,
+          startX,
+          startY,
           targetX,
           targetY,
           {
-              damage: finalDamage,  // 使用境界属性计算的伤害
+              damage: finalDamage,
               speed: basicAttackConfig.SPEED,
               spineAsset: basicAttackConfig.SPINE_ASSET,
               animName: basicAttackConfig.ANIM_NAME,
@@ -608,6 +632,52 @@ export class Player {
               pierceCount: 1
           }
       );
+  }
+  
+  /**
+   * 发射重箭（每3次普攻触发）
+   * 使用 fly_61 特效，更大尺寸，更高伤害，AOE 范围
+   */
+  fireHeavyArrow(startX, startY, targetX, targetY) {
+      const heavyArrowConfig = GameConfig.HEAVY_ARROW;
+      if (!heavyArrowConfig) {
+          // Fallback: 如果没有重箭配置，使用普通箭放大版
+          this.fireNormalArrow(startX, startY, targetX, targetY);
+          return;
+      }
+      
+      // 计算重箭伤害: 基础喵法 * 境界倍率 * 重箭伤害倍率
+      const baseDamage = Math.floor(this.baseDamage * this.realmMultiplier);
+      const finalDamage = Math.floor(baseDamage * (heavyArrowConfig.DAMAGE_MULTIPLIER || 2.5));
+      
+      console.log(`[Player] 发射重箭! 伤害: ${finalDamage}`);
+      
+      // 创建重箭 Spine 子弹
+      this.scene.projectileManager.createSpineProjectile(
+          startX,
+          startY,
+          targetX,
+          targetY,
+          {
+              damage: finalDamage,
+              speed: heavyArrowConfig.SPEED || 400,
+              spineAsset: heavyArrowConfig.SPINE_ASSET || 'effect_one',
+              animName: heavyArrowConfig.ANIM_NAME || 'fly_61',
+              scale: heavyArrowConfig.SCALE || 0.85,
+              radius: heavyArrowConfig.RADIUS || 25,
+              rotationOffset: heavyArrowConfig.ROTATION_OFFSET || 0,
+              pierce: false,
+              pierceCount: 1,
+              isHeavyArrow: true,           // 标记为重箭
+              aoeRadius: heavyArrowConfig.AOE_RADIUS || 50,  // AOE 范围
+              screenShake: heavyArrowConfig.SCREEN_SHAKE || true  // 屏幕震动
+          }
+      );
+      
+      // 触发屏幕震动效果
+      if (heavyArrowConfig.SCREEN_SHAKE && this.scene.cameras && this.scene.cameras.main) {
+          this.scene.cameras.main.shake(100, 0.005);
+      }
   }
 
   /**

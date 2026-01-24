@@ -112,11 +112,16 @@ export const GameConfig = {
           SCALE: 0.6,
           RADIUS: 20,
           ROTATION_OFFSET: 0,
-          // 等级机制
+          // 等级机制 (新版)
+          // Lv1: 穿透2个敌人
+          // Lv2: 齐射3枚，每枚穿透2个敌人
+          // Lv3: 齐射5枚，每枚穿透3个敌人
+          // Lv4: 齐射5枚，追踪+弹射2次（不穿透）
           LEVELS: {
-              1: { pierce: true, pierceCount: 3, tracking: false, multishot: 1 },
-              2: { pierce: true, pierceCount: 3, tracking: true, trackingCount: 2, damageDecay: [1.0, 0.7, 0.5] },
-              3: { pierce: true, pierceCount: 3, tracking: true, trackingCount: 2, multishot: 3, damageDecay: [1.0, 0.7, 0.5] }
+              1: { pierce: true, pierceCount: 2, tracking: false, multishot: 1 },
+              2: { pierce: true, pierceCount: 2, tracking: false, multishot: 3 },
+              3: { pierce: true, pierceCount: 3, tracking: false, multishot: 5 },
+              4: { pierce: false, pierceCount: 1, tracking: true, multishot: 5, bounceCount: 2, bounceMode: true }
           }
       },
       WOOD: {
@@ -163,7 +168,22 @@ export const GameConfig = {
       ANIM_NAME: 'fly_2',
       SCALE: 0.5,
       RADIUS: 12,
-      ROTATION_OFFSET: 0
+      ROTATION_OFFSET: 0,
+      // 重箭配置（每3次普攻触发）
+      HEAVY_ARROW_INTERVAL: 3,  // 每3次普攻触发重箭
+  },
+
+  // 重箭配置
+  HEAVY_ARROW: {
+      DAMAGE_MULTIPLIER: 2.5,   // 伤害倍率
+      SPEED: 400,               // 速度稍快
+      SPINE_ASSET: 'effect_one',
+      ANIM_NAME: 'fly_61',      // 使用 fly_61 特效
+      SCALE: 0.85,              // 更大的尺寸
+      RADIUS: 25,               // 更大的碰撞范围
+      ROTATION_OFFSET: 0,
+      AOE_RADIUS: 50,           // AOE 范围伤害半径
+      SCREEN_SHAKE: true,       // 触发屏幕震动
   },
 
   // 技能键位映射

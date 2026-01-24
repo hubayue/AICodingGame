@@ -37,6 +37,12 @@ export class SpineProjectile {
         this.trackingTarget = null;
         this.remainingTrackingCount = this.trackingCount;
         
+        // 弹射属性 (Lv4 飞剑术特有)
+        // 弹射模式：命中敌人后不穿透，而是立即寻找附近下一个敌人弹射过去
+        this.bounceMode = config.bounceMode || false;
+        this.bounceCount = config.bounceCount || 0;
+        this.remainingBounceCount = this.bounceCount;
+        
         // 伤害衰减
         this.damageDecay = config.damageDecay || [1.0];
         
@@ -138,8 +144,8 @@ export class SpineProjectile {
             this.spineObject.setDepth(this.physicsContainer.y + 10);
         }
         
-        // 追踪逻辑
-        if (this.tracking && this.trackingTarget && this.remainingTrackingCount > 0) {
+        // 追踪逻辑（只有在弹射后才会有 trackingTarget）
+        if (this.tracking && this.trackingTarget) {
             this.updateTracking();
         }
         
@@ -150,11 +156,11 @@ export class SpineProjectile {
     }
     
     /**
-     * 更新追踪逻辑
+     * 更新追踪逻辑（用于弹射后追踪新目标）
      */
     updateTracking() {
         if (!this.trackingTarget || !this.trackingTarget.active) {
-            // 目标失效，寻找新目标
+            // 目标失效，停止追踪
             this.trackingTarget = null;
             return;
         }
@@ -217,11 +223,22 @@ export class SpineProjectile {
             this.scene.collisionManager.handleEnemyDeath(enemy);
         }
         
-        // 穿透逻辑
+        // ========== 弹射模式逻辑 (Lv4 飞剑术) ==========
+        if (this.bounceMode && this.remainingBounceCount > 0) {
+            // 弹射模式：不穿透，而是寻找下一个敌人弹射
+            const bounceSuccess = this.startBounce(enemy);
+            if (bounceSuccess) {
+                return false; // 弹射成功，不销毁
+            }
+            // 弹射失败（没有新目标），销毁弹幕
+            return true;
+        }
+        
+        // ========== 穿透逻辑 ==========
         if (this.pierce && this.hitCount < this.pierceCount) {
             // 还可以继续穿透
             
-            // 检查是否需要开始追踪
+            // 检查是否需要开始追踪（穿透后追踪，旧版Lv2机制）
             if (this.tracking && this.remainingTrackingCount > 0 && this.hitCount >= 1) {
                 this.startTracking(enemy);
             }
@@ -231,6 +248,70 @@ export class SpineProjectile {
         
         // 达到穿透上限或不穿透，销毁弹幕
         return true;
+    }
+    
+    /**
+     * 开始弹射到下一个敌人 (Lv4 飞剑术专用)
+     * @param {Enemy} excludeEnemy - 排除的敌人（刚被击中的）
+     * @returns {boolean} 是否成功找到新目标
+     */
+    startBounce(excludeEnemy) {
+        if (!this.scene.enemyManager) return false;
+        
+        const enemies = this.scene.enemyManager.getEnemies();
+        let nearestEnemy = null;
+        let nearestDist = Infinity;
+        
+        for (const enemy of enemies) {
+            if (!enemy.active) continue;
+            if (this.hitEnemies.has(enemy)) continue; // 已命中的不能再弹射
+            
+            const dist = Phaser.Math.Distance.Between(
+                this.x, this.y,
+                enemy.sprite.x, enemy.sprite.y
+            );
+            
+            // 弹射范围限制为 400 像素
+            if (dist < 400 && dist < nearestDist) {
+                nearestDist = dist;
+                nearestEnemy = enemy;
+            }
+        }
+        
+        if (nearestEnemy) {
+            // 消耗弹射次数
+            this.remainingBounceCount--;
+            
+            // 计算新方向
+            const targetX = nearestEnemy.sprite.x;
+            const targetY = nearestEnemy.sprite.y;
+            const angle = Phaser.Math.Angle.Between(this.x, this.y, targetX, targetY);
+            
+            // 更新速度方向
+            this.velocity.x = Math.cos(angle) * this.speed;
+            this.velocity.y = Math.sin(angle) * this.speed;
+            
+            // 更新物理容器速度
+            if (this.physicsContainer) {
+                this.physicsContainer.body.setVelocity(this.velocity.x, this.velocity.y);
+            } else if (this.fallbackGraphics) {
+                this.fallbackGraphics.body.setVelocity(this.velocity.x, this.velocity.y);
+            }
+            
+            // 更新 Spine 对象旋转
+            if (this.spineObject) {
+                const rotationOffset = this.config.rotationOffset || 0;
+                this.spineObject.setRotation(angle + rotationOffset);
+            }
+            
+            // 注意：不设置 tracking = true，让弹射后箭矢直线飞向目标
+            // 避免在接近目标时因持续追踪导致的360°旋转bug
+            
+            console.log(`[弹射] 飞向新目标, 剩余弹射次数: ${this.remainingBounceCount}`);
+            return true;
+        }
+        
+        return false; // 没有找到新目标
     }
     
     /**
