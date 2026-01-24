@@ -266,7 +266,12 @@ export class SkillManager {
             const multishot = levelConfig ? (levelConfig.multishot || 1) : 1;
             const damageDecay = levelConfig ? (levelConfig.damageDecay || [1.0]) : [1.0];
             
-            console.log(`释放飞剑术 Lv${level}: multishot=${multishot}, tracking=${tracking}`);
+            // 计算最终伤害: 玩家喵法 × 技能系数 × 境界倍率
+            // 技能系数 = 配置伤害 / 10 (以10为基准)
+            const skillCoeff = config.DAMAGE / 10;
+            const finalDamage = Math.floor(this.player.baseDamage * skillCoeff * this.player.realmMultiplier);
+            
+            console.log(`释放飞剑术 Lv${level}: multishot=${multishot}, tracking=${tracking}, damage=${finalDamage}`);
             
             // 计算基础角度
             const baseAngle = Math.atan2(targetY - playerY, targetX - playerX);
@@ -286,7 +291,7 @@ export class SkillManager {
                     playerX, playerY,
                     projTargetX, projTargetY,
                     {
-                        damage: config.DAMAGE,
+                        damage: finalDamage,  // 使用境界属性计算的伤害
                         speed: config.SPEED,
                         spineAsset: config.SPINE_ASSET,
                         animName: config.ANIM_NAME,
@@ -311,8 +316,12 @@ export class SkillManager {
      * 释放火球术
      */
     castFireball(level, config, playerX, playerY, targetX, targetY) {
+        // 计算最终伤害: 玩家喵法 × 技能系数 × 境界倍率
+        const skillCoeff = config.DAMAGE / 10;
+        let baseDamage = Math.floor(this.player.baseDamage * skillCoeff * this.player.realmMultiplier);
+        
         let finalConfig = {
-            damage: config.DAMAGE,
+            damage: baseDamage,
             speed: config.SPEED,
             spineAsset: config.SPINE_ASSET,
             animName: config.ANIM_NAME,
@@ -328,7 +337,7 @@ export class SkillManager {
         // 应用三昧真火融合技
         if (this.synergies.has(GameConfig.SYNERGIES.SAMADHI_FIRE.ID)) {
             const effect = GameConfig.SYNERGIES.SAMADHI_FIRE.EFFECT;
-            finalConfig.damage = Math.floor(config.DAMAGE * effect.DAMAGE_MULTIPLIER);
+            finalConfig.damage = Math.floor(baseDamage * effect.DAMAGE_MULTIPLIER);
             finalConfig.explosionRadius = Math.floor(config.EXPLOSION_RADIUS * effect.RADIUS_MULTIPLIER);
             finalConfig.color = effect.COLOR;
         }
@@ -344,11 +353,15 @@ export class SkillManager {
      * 释放毒镖术
      */
     castPoisonDart(level, config, playerX, playerY, targetX, targetY) {
+        // 计算最终伤害: 玩家喵法 × 技能系数 × 境界倍率
+        const skillCoeff = config.DAMAGE / 10;
+        const finalDamage = Math.floor(this.player.baseDamage * skillCoeff * this.player.realmMultiplier);
+        
         this.projectileManager.createSpineProjectile(
             playerX, playerY,
             targetX, targetY,
             {
-                damage: config.DAMAGE,
+                damage: finalDamage,  // 使用境界属性计算的伤害
                 speed: config.SPEED,
                 spineAsset: config.SPINE_ASSET,
                 animName: config.ANIM_NAME,

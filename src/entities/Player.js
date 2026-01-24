@@ -5,6 +5,7 @@
  */
 
 import { GameConfig } from '../config.js';
+import { realmManager } from '../managers/RealmManager.js';
 
 export class Player {
   /**
@@ -16,9 +17,24 @@ export class Player {
   constructor(scene, x, y) {
     this.scene = scene;
     
-    // 生命值属性
-    this.health = GameConfig.PLAYER.MAX_HEALTH;
-    this.maxHealth = GameConfig.PLAYER.MAX_HEALTH;
+    // ========== 从境界系统读取属性 ==========
+    const currentRealm = realmManager.getCurrentRealm();
+    const realmStats = currentRealm.stats;
+    
+    // 凡心 (生命值) - 使用境界数据，如果没有则使用默认配置
+    this.maxHealth = realmStats.health || GameConfig.PLAYER.MAX_HEALTH;
+    this.health = this.maxHealth;
+    
+    // 喵法 (基础伤害) - 存储用于后续计算
+    this.baseDamage = realmStats.damage || 10;
+    
+    // 灵动 (移动速度) - 存储用于移动计算
+    this.baseSpeed = realmStats.speed || GameConfig.PLAYER.SPEED;
+    
+    // 境界倍率 (用于最终伤害计算)
+    this.realmMultiplier = currentRealm.multiplier || 1.0;
+    
+    console.log(`[Player] 境界属性初始化: 凡心=${this.maxHealth}, 喵法=${this.baseDamage}, 灵动=${this.baseSpeed}, 倍率=${this.realmMultiplier}`);
     
     // 无敌状态
     this.isInvincible = false;
@@ -89,10 +105,10 @@ export class Player {
     this.isDead = false;
     this.facingRight = true;   // 默认朝右
     
-    // 初始属性
-    this.moveSpeed = 200;
-    this.hp = 100;
-    this.maxHp = 100;
+    // 初始属性 (使用境界数据)
+    this.moveSpeed = this.baseSpeed;
+    this.hp = this.maxHealth;
+    this.maxHp = this.maxHealth;
     
     // 技能系统状态
     this.unlockedSkills = {
@@ -571,6 +587,9 @@ export class Player {
       // 使用配置中的普攻设置
       const basicAttackConfig = GameConfig.BASIC_ATTACK;
       
+      // 计算最终伤害: 基础喵法 * 境界倍率
+      const finalDamage = Math.floor(this.baseDamage * this.realmMultiplier);
+      
       // 创建 Spine 子弹
       this.scene.projectileManager.createSpineProjectile(
           spawnPos.x,
@@ -578,7 +597,7 @@ export class Player {
           targetX,
           targetY,
           {
-              damage: basicAttackConfig.DAMAGE,
+              damage: finalDamage,  // 使用境界属性计算的伤害
               speed: basicAttackConfig.SPEED,
               spineAsset: basicAttackConfig.SPINE_ASSET,
               animName: basicAttackConfig.ANIM_NAME,
@@ -643,10 +662,10 @@ export class Player {
         this.playSpineAnimation('stand', true);
     }
     
-    // 应用速度
+    // 应用速度 (使用境界的灵动属性)
     this.physicsContainer.body.setVelocity(
-      velocityX * GameConfig.PLAYER.SPEED,
-      velocityY * GameConfig.PLAYER.SPEED
+      velocityX * this.baseSpeed,
+      velocityY * this.baseSpeed
     );
   }
   

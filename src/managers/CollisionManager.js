@@ -182,9 +182,8 @@ export class CollisionManager {
     }
 
     // 对敌人造成伤害
-    // 应用境界伤害加成
-    const realmMultiplier = realmManager.getDamageMultiplier();
-    const finalDamage = Math.floor(projectile.damage * realmMultiplier);
+    // 注意: 伤害已在弹幕创建时根据境界属性计算好，这里直接使用
+    const finalDamage = projectile.damage;
     const isKilled = enemy.takeDamage(finalDamage);
     
     // 伤害飘字

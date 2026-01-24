@@ -7,6 +7,7 @@
 
 import { GameConfig } from '../config.js';
 import { UITheme } from '../ui/core/UITheme.js';
+import { realmManager } from './RealmManager.js';
 import { GameOverPanel } from '../ui/panels/GameOverPanel.js';
 
 // 新 HUD 组件
@@ -40,12 +41,19 @@ export class UIManager {
 
         // ========== 左上角：血条 ==========
         
+        // 获取境界属性中的凡心(最大生命值)
+        const currentRealm = realmManager.getCurrentRealm();
+        const maxHealth = currentRealm.stats.health || GameConfig.PLAYER.MAX_HEALTH;
+        
         // 玉石血条
         this.healthBar = new HealthBarSystem(this.scene, padding, padding, {
             width: 200,
             height: 24,
-            maxHealth: GameConfig.PLAYER.MAX_HEALTH
+            maxHealth: maxHealth
         });
+        
+        // 保存最大生命值供 update 使用
+        this.maxHealth = maxHealth;
 
         // ========== 右上角：卷轴统计框 ==========
         
@@ -130,11 +138,11 @@ export class UIManager {
      * @param {number} nextLevelExp - 升级所需经验
      */
     update(health, kills, time, level = 1, exp = 0, nextLevelExp = 100) {
-        // 更新血条
-        this.healthBar.updateHealth(health, GameConfig.PLAYER.MAX_HEALTH);
+        // 更新血条 (使用境界属性的凡心作为最大生命值)
+        this.healthBar.updateHealth(health, this.maxHealth);
 
         // 更新受伤滤镜
-        const healthPercent = health / GameConfig.PLAYER.MAX_HEALTH;
+        const healthPercent = health / this.maxHealth;
         this.damageVignette.updateFromHealth(healthPercent);
 
         // 更新统计框
