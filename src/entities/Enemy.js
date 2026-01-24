@@ -77,12 +77,14 @@ export class Enemy {
         this.isAttacking = false;
         // 恢复跑步动画
         if (!this.isDead) {
+          this.currentAnimation = ''; // 强制重置，确保下次能播放
           this.playSpineAnimation('run', true);
         }
       } else if (entry.animation.name === 'hit2') {
         this.isHit = false;
         // 恢复跑步动画
         if (!this.isDead && !this.isAttacking) {
+          this.currentAnimation = ''; // 强制重置，确保下次能播放
           this.playSpineAnimation('run', true);
         }
       } else if (entry.animation.name === 'die') {
@@ -90,6 +92,9 @@ export class Enemy {
         this.destroy();
       }
     });
+    
+    // 动画安全计时器：防止动画状态卡住
+    this.animationSafetyTimer = null;
   }
   
   /**
@@ -98,12 +103,21 @@ export class Enemy {
    * @param {boolean} loop - 是否循环播放
    */
   playSpineAnimation(animName, loop = true) {
+    // 检查 spineObject 是否有效
+    if (!this.spineObject || !this.spineObject.active) {
+      return;
+    }
+    
     if (this.currentAnimation === animName && animName !== 'attack1' && animName !== 'hit2') {
       return; // 避免重复设置相同动画
     }
     
     this.currentAnimation = animName;
-    this.spineObject.play(animName, loop);
+    try {
+      this.spineObject.play(animName, loop);
+    } catch (e) {
+      console.warn('Enemy animation play failed:', animName, e);
+    }
   }
   
   /**
@@ -218,7 +232,22 @@ export class Enemy {
     if (this.isDead || this.isAttacking) return;
     
     this.isAttacking = true;
+    this.currentAnimation = ''; // 强制重置，确保动画能播放
     this.playSpineAnimation('attack1', false);
+    
+    // 添加安全计时器，防止动画事件丢失导致卡住
+    if (this.animationSafetyTimer) {
+      this.scene.time.removeEvent(this.animationSafetyTimer);
+    }
+    this.animationSafetyTimer = this.scene.time.delayedCall(1500, () => {
+      // 如果1.5秒后仍然处于攻击状态，强制重置
+      if (this.isAttacking && !this.isDead) {
+        console.warn('Enemy attack animation timeout, forcing reset');
+        this.isAttacking = false;
+        this.currentAnimation = '';
+        this.playSpineAnimation('run', true);
+      }
+    });
   }
   
   /**
@@ -251,7 +280,21 @@ export class Enemy {
     if (this.isDead) return;
     
     this.isHit = true;
+    this.currentAnimation = ''; // 强制重置，确保动画能播放
     this.playSpineAnimation('hit2', false);
+    
+    // 添加安全计时器，防止受击动画卡住
+    this.scene.time.delayedCall(600, () => {
+      // 如果0.6秒后仍然处于受击状态，强制重置
+      if (this.isHit && !this.isDead) {
+        console.warn('Enemy hit animation timeout, forcing reset');
+        this.isHit = false;
+        this.currentAnimation = '';
+        if (!this.isAttacking) {
+          this.playSpineAnimation('run', true);
+        }
+      }
+    });
     
     // 受击闪白效果 - Spine 对象使用 tint
     if (this.spineObject) {

@@ -92,6 +92,10 @@ export class WaveManager {
      * 开始新的波次
      */
     startWave() {
+        
+        // 在新波次开始前，确保清除所有残留敌人（双重保障）
+        this.clearRemainingEnemies();
+        
         this.currentWave++;
         this.waveCompleted = false;
         this.enemiesSpawned = 0;
@@ -231,6 +235,7 @@ export class WaveManager {
      * 完成当前波次
      */
     completeWave() {
+       
         this.isWaveActive = false;
         this.waveCompleted = true;
         
@@ -239,8 +244,76 @@ export class WaveManager {
             this.spawnTimer = null;
         }
         
+        // 清除场上所有剩余敌人
+        this.clearRemainingEnemies();
+        
         // 显示波次完成
         this.showWaveComplete();
+    }
+    
+    /**
+     * 清除场上所有剩余敌人（波次完成时调用）
+     */
+    clearRemainingEnemies() {
+        
+        // 清除普通敌人
+        const normalEnemies = [...this.enemyManager.enemies];
+        
+        for (let i = normalEnemies.length - 1; i >= 0; i--) {
+            const enemy = normalEnemies[i];
+            if (enemy) {
+                // 获取坐标（在销毁前）
+                const x = enemy.sprite ? enemy.sprite.x : (enemy.physicsContainer ? enemy.physicsContainer.x : 0);
+                const y = enemy.sprite ? enemy.sprite.y : (enemy.physicsContainer ? enemy.physicsContainer.y : 0);
+                
+                // 播放消失特效
+                if (x && y) {
+                    this.playEnemyVanishEffect(x, y);
+                }
+                
+                // 销毁敌人
+                enemy.destroy();
+            }
+        }
+        // 直接清空数组
+        this.enemyManager.enemies.length = 0;
+        
+        // 清除精英怪
+        const eliteEnemies = [...this.enemyManager.eliteEnemies];
+        
+        for (let i = eliteEnemies.length - 1; i >= 0; i--) {
+            const enemy = eliteEnemies[i];
+            if (enemy) {
+                const x = enemy.sprite ? enemy.sprite.x : (enemy.physicsContainer ? enemy.physicsContainer.x : 0);
+                const y = enemy.sprite ? enemy.sprite.y : (enemy.physicsContainer ? enemy.physicsContainer.y : 0);
+                
+                if (x && y) {
+                    this.playEnemyVanishEffect(x, y);
+                }
+                
+                enemy.destroy();
+            }
+        }
+        // 直接清空数组
+        this.enemyManager.eliteEnemies.length = 0;
+    }
+    
+    /**
+     * 播放敌人消失特效
+     */
+    playEnemyVanishEffect(x, y) {
+        // 创建一个简单的消散效果
+        const effect = this.scene.add.circle(x, y, 20, 0xffffff, 0.6);
+        effect.setDepth(y + 10);
+        
+        this.scene.tweens.add({
+            targets: effect,
+            scale: 2,
+            alpha: 0,
+            duration: 300,
+            ease: 'Power2',
+            onComplete: () => effect.destroy()
+        });
     }
     
     /**
