@@ -114,12 +114,15 @@ export class MentalSeaScene extends Phaser.Scene {
         graphics.generateTexture('particle_dot', 8, 8);
         graphics.destroy();
         
-        // 背景粒子发射器 - 漂浮光点
-        this.bgParticles = this.add.particles(0, 0, 'particle_dot', {
+        // 背景粒子发射器 - 漂浮光点 (Phaser 3.55.2 兼容写法)
+        this.bgParticleManager = this.add.particles('particle_dot');
+        this.bgParticleManager.setDepth(1);
+        
+        this.bgParticles = this.bgParticleManager.createEmitter({
             x: { min: 0, max: width },
             y: { min: 0, max: height },
-            scale: { min: 0.1, max: 0.4 },
-            alpha: { min: 0.2, max: 0.6 },
+            scale: { start: 0.1, end: 0.4 },
+            alpha: { start: 0.2, end: 0.6 },
             tint: this.currentRealm.colorHex,
             lifespan: { min: 4000, max: 8000 },
             frequency: 100,
@@ -128,7 +131,6 @@ export class MentalSeaScene extends Phaser.Scene {
             speedY: { min: -20, max: 20 },
             blendMode: 'ADD'
         });
-        this.bgParticles.setDepth(1);
         
         // 预填充一些粒子
         for (let i = 0; i < 100; i++) {
@@ -797,29 +799,26 @@ export class MentalSeaScene extends Phaser.Scene {
             const centerY = GameConfig.CANVAS_HEIGHT / 2;
             
             // 加速背景粒子并让它们向中心移动
-            // （简化实现：创建新的汇聚粒子）
-            const convergeParticles = this.add.particles(centerX, centerY, 'particle_dot', {
-                x: { min: -400, max: 400 },
-                y: { min: -300, max: 300 },
+            // （简化实现：创建新的汇聚粒子）Phaser 3.55.2 兼容写法
+            const convergeParticleManager = this.add.particles('particle_dot');
+            convergeParticleManager.setDepth(50);
+            
+            const convergeEmitter = convergeParticleManager.createEmitter({
+                x: centerX,
+                y: centerY,
                 scale: { start: 0.5, end: 0.1 },
                 alpha: { start: 0.8, end: 0 },
                 tint: this.currentRealm.colorHex,
                 lifespan: 1500,
                 frequency: 30,
                 quantity: 5,
-                speedX: { 
-                    onEmit: (particle, key, t, value) => {
-                        return -particle.x * 0.5;
-                    }
-                },
-                speedY: {
-                    onEmit: (particle, key, t, value) => {
-                        return -particle.y * 0.5;
-                    }
-                },
+                speed: { min: 100, max: 200 },
+                angle: { min: 0, max: 360 },
                 blendMode: 'ADD'
             });
-            convergeParticles.setDepth(50);
+            
+            // 存储引用以便销毁
+            const convergeParticles = convergeParticleManager;
             
             // 2秒后结束
             this.time.delayedCall(2000, () => {
@@ -915,9 +914,32 @@ export class MentalSeaScene extends Phaser.Scene {
             // 全屏白光闪烁
             this.cameras.main.flash(800, 255, 255, 255);
             
-            // 背景粒子变金色
-            if (this.bgParticles) {
-                this.bgParticles.setParticleTint(0xffd700);
+            // 背景粒子变金色 - 销毁旧发射器，创建金色粒子效果 (Phaser 3.55.2 兼容写法)
+            if (this.bgParticleManager) {
+                // 销毁当前粒子管理器
+                this.bgParticleManager.destroy();
+                this.bgParticleManager = null;
+                this.bgParticles = null;
+                
+                // 创建金色粒子效果
+                const width = GameConfig.CANVAS_WIDTH;
+                const height = GameConfig.CANVAS_HEIGHT;
+                this.goldenParticleManager = this.add.particles('particle_dot');
+                this.goldenParticleManager.setDepth(1);
+                
+                this.goldenParticles = this.goldenParticleManager.createEmitter({
+                    x: { min: 0, max: width },
+                    y: { min: 0, max: height },
+                    scale: { start: 0.2, end: 0.6 },
+                    alpha: { start: 0.4, end: 0.9 },
+                    tint: 0xffd700,  // 金色
+                    lifespan: { min: 1500, max: 3000 },
+                    frequency: 50,
+                    quantity: 5,
+                    speedX: { min: -30, max: 30 },
+                    speedY: { min: -50, max: -20 },  // 向上飘动
+                    blendMode: 'ADD'
+                });
             }
             
             // 成功文字
