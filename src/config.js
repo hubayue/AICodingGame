@@ -37,7 +37,7 @@ export const GameConfig = {
   // 精英怪配置
   ELITE_ENEMY: {
     SPEED: 60,                     // 基础移动速度（比普通怪慢，但有瞬移）
-    HEALTH: 150,                   // 生命值（比普通怪高5倍）
+    HEALTH: 250,                   // 生命值（比普通怪高5倍）
     DAMAGE: 15,                    // 伤害值（比普通怪高3倍）
     RADIUS: 40,                    // 碰撞半径（像素）- 精英怪体型较大
     COLOR: 0x9b59b6,               // 颜色（紫色 - 精英标识）
@@ -206,6 +206,92 @@ export const GameConfig = {
               COLOR: 0xFF0000, // 正红
               SHAKE_INTENSITY: 0.02, // 震动强度
               SHAKE_DURATION: 200    // 震动持续时间
+          }
+      }
+  },
+
+  // 召唤技能配置
+  SUMMON: {
+      ID: 'spirit_cat',
+      NAME: '灵猫分身',
+      KEY_CODE: 'T',                       // 召唤技能键位
+      COOLDOWN: 25000,                     // 召唤冷却25秒
+      DURATION: 0,                         // 0 = 永久存在直到死亡
+      MAX_COUNT: 3,                        // 最大同时存在3只
+      
+      // 灵猫基础属性
+      CAT: {
+          HEALTH: 80,                      // 生命值
+          DAMAGE: 12,                      // 攻击伤害
+          SPEED: 160,                      // 移动速度
+          ATTACK_RANGE: 55,                // 近战攻击范围
+          ATTACK_COOLDOWN: 1000,           // 攻击间隔(毫秒)
+          DETECTION_RANGE: 220,            // 索敌范围
+          FOLLOW_DISTANCE: 80,             // 跟随玩家距离
+          RETURN_DISTANCE: 280,            // 超过此距离快速返回
+          RADIUS: 25,                      // 碰撞半径
+          
+          // 等级系统 - 灵猫独立经验成长
+          EXP_PER_KILL: 10,                // 每次击杀获得经验
+          EXP_REQUIRED: [0, 50, 120, 250], // 各等级所需累计经验
+          
+          // 等级加成
+          LEVEL_BONUSES: {
+              1: { damageMultiplier: 1.0, speedMultiplier: 1.0, slowEffect: 0 },
+              2: { damageMultiplier: 1.2, speedMultiplier: 1.15, slowEffect: 0 },
+              3: { damageMultiplier: 1.4, speedMultiplier: 1.3, slowEffect: 0.1 },
+              4: { damageMultiplier: 1.6, speedMultiplier: 1.3, slowEffect: 0.15, nineLives: true }
+          },
+          
+          // 九命被动配置 (Lv4专属)
+          NINE_LIVES: {
+              REVIVE_DELAY: 800,           // 复活延迟(毫秒)
+              REVIVE_HEALTH_PERCENT: 0.5,  // 复活血量百分比
+              INVINCIBILITY_DURATION: 1500 // 复活后无敌时间(毫秒)
+          }
+      },
+      
+      // Spine 资源配置
+      SPINE_ASSET: 'npc_cat',
+      ANIMATIONS: {
+          STAND: 'stand',
+          RUN: 'run',
+          ATTACK: 'attack',
+          DEAD: 'dead'
+      },
+      SCALE: 0.3,                          // Spine缩放 (NPC资源较小，需放大)
+      
+      // 粒子效果配置 (无需外部资源)
+      PARTICLES: {
+          SPAWN: {
+              COLOR: 0x7B68EE,             // 淡紫色
+              COUNT: 25,
+              SPEED: 80,
+              LIFESPAN: 600
+          },
+          LEVELUP: {
+              COLOR: 0xFFD700,             // 金色
+              COUNT: 30,
+              SPEED: 100,
+              LIFESPAN: 800
+          },
+          ATTACK_HIT: {
+              COLOR: 0xFFFFFF,             // 白色
+              COUNT: 8,
+              SPEED: 60,
+              LIFESPAN: 300
+          },
+          NINE_LIVES_REVIVE: {
+              COLOR: 0xFFD700,             // 金色
+              COUNT: 40,
+              SPEED: 120,
+              LIFESPAN: 1000
+          },
+          DEATH: {
+              COLOR: 0x87CEEB,             // 天蓝色
+              COUNT: 20,
+              SPEED: 50,
+              LIFESPAN: 800
           }
       }
   }

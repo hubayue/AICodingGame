@@ -22,14 +22,16 @@ export class SkillManager {
         this.slots = new Map([
             ['Q', { skillId: null, level: 0, cooldownEnd: 0 }],
             ['E', { skillId: null, level: 0, cooldownEnd: 0 }],
-            ['R', { skillId: null, level: 0, cooldownEnd: 0 }]
+            ['R', { skillId: null, level: 0, cooldownEnd: 0 }],
+            ['T', { skillId: null, level: 0, cooldownEnd: 0 }]  // 灵猫分身
         ]);
         
         // 技能ID到键位的映射
         this.skillToKey = new Map([
             ['flying_sword', 'Q'],
             ['fireball', 'E'],
-            ['poison_dart', 'R']
+            ['poison_dart', 'R'],
+            ['spirit_cat', 'T']  // 灵猫分身
         ]);
         
         // Tags for synergy check
@@ -51,6 +53,11 @@ export class SkillManager {
      * @returns {boolean} 是否成功
      */
     unlockSkill(skillId) {
+        // 特殊处理: 召唤技能
+        if (skillId === GameConfig.SUMMON.ID) {
+            return this._unlockSummonSkill();
+        }
+        
         const keyCode = this.skillToKey.get(skillId);
         if (!keyCode) {
             console.warn(`SkillManager: 未知技能ID ${skillId}`);
@@ -102,6 +109,76 @@ export class SkillManager {
     }
     
     /**
+     * 解锁或升级召唤技能 (灵猫分身)
+     * @private
+     * @returns {boolean} 是否成功
+     */
+    _unlockSummonSkill() {
+        const keyCode = 'T';
+        const slot = this.slots.get(keyCode);
+        
+        if (!slot) {
+            console.warn('SkillManager: T槽位不存在');
+            return false;
+        }
+        
+        if (!this.scene.summonManager) {
+            console.warn('SkillManager: SummonManager 未初始化');
+            return false;
+        }
+        
+        const config = GameConfig.SUMMON;
+        
+        if (slot.skillId === null) {
+            // 首次解锁
+            slot.skillId = config.ID;
+            slot.level = 1;
+            slot.cooldownEnd = 0;
+            
+            // 解锁 SummonManager 并设置等级
+            this.scene.summonManager.unlock();
+            this.scene.summonManager.setLevel(1);
+            
+            console.log(`解锁技能: ${config.NAME} (${keyCode}键) Lv1`);
+            
+            // 通知UI更新 (特殊处理召唤技能)
+            this._notifySummonUIUpdate(slot);
+        } else {
+            // 升级 (最高4级)
+            if (slot.level < 4) {
+                slot.level++;
+                this.scene.summonManager.setLevel(slot.level);
+                console.log(`升级技能: ${config.NAME} 至 ${slot.level} 级`);
+                
+                // 通知UI更新
+                this._notifySummonUIUpdate(slot);
+            } else {
+                console.log(`${config.NAME} 已满级`);
+            }
+        }
+        
+        return true;
+    }
+    
+    /**
+     * 通知UI更新召唤技能槽位
+     * @private
+     */
+    _notifySummonUIUpdate(slot) {
+        if (!this.scene.uiManager) return;
+        
+        const config = GameConfig.SUMMON;
+        
+        // T键对应槽位索引3
+        this.scene.uiManager.setSkill(3, {
+            skillId: config.ID,
+            iconKey: 'Talent4',
+            level: slot.level,
+            color: 0x7B68EE  // 淡紫色
+        });
+    }
+    
+    /**
      * 通知UI更新技能槽位
      * @param {string} keyCode 
      */
@@ -122,15 +199,16 @@ export class SkillManager {
         
         if (!skillConfig) return;
         
-        // 获取槽位索引 (Q=0, E=1, R=2, 假设第4个是冲刺)
-        const slotIndex = { 'Q': 0, 'E': 1, 'R': 2 }[keyCode];
+        // 获取槽位索引 (Q=0, E=1, R=2, T=3)
+        const slotIndex = { 'Q': 0, 'E': 1, 'R': 2, 'T': 3 }[keyCode];
         if (slotIndex === undefined) return;
         
         // 获取技能图标key
         const iconKeyMap = {
             'flying_sword': 'skill_metal',
             'fireball': 'skill_fire',
-            'poison_dart': 'skill_wood'
+            'poison_dart': 'skill_wood',
+            'spirit_cat': 'Talent4'   // 灵猫分身用Talent4卡片作为图标
         };
         
         this.scene.uiManager.setSkill(slotIndex, {
@@ -444,23 +522,61 @@ export class SkillManager {
         const options = [];
         const allSkills = Object.values(GameConfig.SKILLS);
         
+        // 添加召唤技能到技能池
+        const summonConfig = GameConfig.SUMMON;
+        const summonSlot = this.slots.get('T');
+        const summonLevel = summonSlot ? summonSlot.level : 0;
+        const summonMaxed = summonLevel >= 4;
+        
+        // 合并所有可选技能
+        const allOptions = [...allSkills];
+        
+        // 召唤技能未满级时加入选项池
+        if (summonConfig && !summonMaxed) {
+            allOptions.push({
+                ID: summonConfig.ID,
+                NAME: summonConfig.NAME,
+                COLOR: 0x7B68EE, // 淡紫色
+                KEY_CODE: summonConfig.KEY_CODE,
+                isSummon: true,
+                currentLevel: summonLevel
+            });
+        }
+        
         // 洗牌算法
-        const shuffled = [...allSkills].sort(() => 0.5 - Math.random());
+        const shuffled = [...allOptions].sort(() => 0.5 - Math.random());
         
         for (let i = 0; i < Math.min(count, shuffled.length); i++) {
             const skillConfig = shuffled[i];
-            const currentLevel = this.getSkillLevel(skillConfig.ID);
             
-            options.push({
-                id: skillConfig.ID,
-                name: skillConfig.NAME,
-                description: currentLevel > 0 
-                    ? `升级至 ${currentLevel + 1} 级` 
-                    : "新技能",
-                color: skillConfig.COLOR,
-                isNew: currentLevel === 0,
-                level: currentLevel
-            });
+            // 判断是否是召唤技能
+            if (skillConfig.isSummon) {
+                const currentLevel = skillConfig.currentLevel || 0;
+                options.push({
+                    id: skillConfig.ID,
+                    name: skillConfig.NAME,
+                    description: currentLevel > 0 
+                        ? `升级至 ${currentLevel + 1} 级` 
+                        : "召唤灵猫分身协助战斗",
+                    color: skillConfig.COLOR,
+                    isNew: currentLevel === 0,
+                    level: currentLevel,
+                    isSummon: true
+                });
+            } else {
+                const currentLevel = this.getSkillLevel(skillConfig.ID);
+                
+                options.push({
+                    id: skillConfig.ID,
+                    name: skillConfig.NAME,
+                    description: currentLevel > 0 
+                        ? `升级至 ${currentLevel + 1} 级` 
+                        : "新技能",
+                    color: skillConfig.COLOR,
+                    isNew: currentLevel === 0,
+                    level: currentLevel
+                });
+            }
         }
         
         return options;

@@ -16,7 +16,8 @@ import { GameConfig } from '../../config.js';
 const TALENT_CARD_ASSETS = {
     'flying_sword': 'Talent1',   // 飞剑 -> 猫影剑
     'poison_dart': 'Talent2',    // 毒镖 -> 鱼骨毒刺
-    'fireball': 'Talent3'        // 火球术 -> 爆裂喵弹
+    'fireball': 'Talent3',       // 火球术 -> 爆裂喵弹
+    'spirit_cat': 'Talent4'      // 灵猫分身
 };
 
 export class LevelUpPanel extends Panel {

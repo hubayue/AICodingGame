@@ -22,7 +22,7 @@ export class EnemyManager {
     this.currentSpawnInterval = GameConfig.SPAWN.INITIAL_INTERVAL;
     
     // 精英怪生成配置
-    this.eliteSpawnInterval = 80000; // 30秒生成一只精英怪
+    this.eliteSpawnInterval = 20000; // 30秒生成一只精英怪
     this.maxEliteCount = 3; // 最多同时存在3只精英怪
   }
   

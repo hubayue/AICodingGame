@@ -127,6 +127,9 @@ export class LoadingScene extends Phaser.Scene {
         // 精英怪 Spine 动画 (白虎)
         this.load.spine('elite_monster_spine', 'assets/Spine/EliteMonster/baihu.json', 'assets/Spine/EliteMonster/baihu.atlas', true);
         
+        // NPC 灵猫分身 Spine 动画
+        this.load.spine('npc_cat', 'assets/Spine/NPC/cha_3114.json', 'assets/Spine/NPC/cha_3114.atlas', true);
+        
         // 出生特效
         this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
             frameWidth: 200,
@@ -161,6 +164,7 @@ export class LoadingScene extends Phaser.Scene {
         this.load.image('Talent1', 'assets/images/Talent1.png');  // 飞剑 - 猫影剑
         this.load.image('Talent2', 'assets/images/Talent2.png');  // 毒镖 - 鱼骨毒刺
         this.load.image('Talent3', 'assets/images/Talent3.png');  // 火球术 - 爆裂喵弹
+        this.load.image('Talent4', 'assets/images/Talent4.png');  // 灵猫分身
     }
 
     create() {

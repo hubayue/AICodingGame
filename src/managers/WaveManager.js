@@ -202,14 +202,46 @@ export class WaveManager {
             return; // 场上敌人太多，等待
         }
         
-        // 是否生成精英怪
+        // 是否精英波次 (3, 6, 9...)
         const isEliteWave = this.currentWave % this.waveConfig.eliteWaveInterval === 0;
-        const shouldSpawnElite = isEliteWave && 
-            this.enemiesSpawned === Math.floor(this.enemiesRequired / 2); // 在波次中间生成精英
         
-        if (shouldSpawnElite) {
-            this.enemyManager.spawnEliteEnemy();
+        if (isEliteWave) {
+            // 计算本波精英怪总数：第3波1只，第6波2只，第9波3只...
+            const eliteCount = Math.floor(this.currentWave / this.waveConfig.eliteWaveInterval);
+            
+            // 计算生成精英怪的间隔 (将总敌人数均匀分割)
+            // 例如：总需20个怪，精英数2。间隔 = 20 / (2 + 1) = 6.66 -> 6
+            // 则在第 6 和 12 个怪时生成精英
+            const spawnStep = Math.floor(this.enemiesRequired / (eliteCount + 1));
+            
+            // 检查当前进度是否是生成节点 (排除0，且不超过eliteCount)
+            // 使用取模检查是否是 spawnStep 的倍数
+            // 注意：enemiesSpawned 从 0 开始，所以这里判断 (enemiesSpawned + 1) % spawnStep === 0
+            // 并且我们要限制生成的总数不超过 eliteCount
+            
+            // 简单的计数check：
+            // 我们希望在 enemiesSpawned + 1 为 spawnStep, 2*spawnStep, ... 时生成
+            const nextCount = this.enemiesSpawned + 1;
+            
+            // 判断是否是触发点
+            // 1. 是 step 的倍数
+            // 2. 不是最后一个点(或者是，取决于是否整除)
+            // 3. 生成的精英数量还未超标 (虽然公式控制了，但双重保险)
+            
+            // 为了更稳健，我们直接判断当前生成的数量进度
+            // 如果 nextCount 是 spawnStep 的倍数，且生成的精英怪数量没超标
+            // 由于我们没有存储"本波已生成精英数"，我们可以用数学推算
+            
+            const isEliteSpawnPoint = (nextCount % spawnStep === 0) && 
+                                      (nextCount / spawnStep <= eliteCount);
+                                      
+            if (isEliteSpawnPoint) {
+                this.enemyManager.spawnEliteEnemy();
+            } else {
+                this.enemyManager.spawnNormalEnemy();
+            }
         } else {
+            // 非精英波次，只生成普通怪
             this.enemyManager.spawnNormalEnemy();
         }
         

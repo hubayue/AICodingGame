@@ -13,6 +13,7 @@ import { SkillManager } from '../managers/SkillManager.js';
 import { DropManager } from '../managers/DropManager.js';
 import { FloatingTextManager } from '../managers/FloatingTextManager.js';
 import { WaveManager } from '../managers/WaveManager.js';
+import { SummonManager } from '../managers/SummonManager.js';
 import { LevelUpPanel } from '../ui/panels/LevelUpPanel.js';
 import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
@@ -231,6 +232,9 @@ export class GameScene extends Phaser.Scene {
     this.uiManager = new UIManager(this);
     this.levelUpPanel = new LevelUpPanel(this);
     
+    // 初始化召唤管理器
+    this.summonManager = new SummonManager(this, this.player, this.enemyManager);
+    
     // 设置键盘输入
     this.cursors = this.input.keyboard.createCursorKeys();
     this.wasd = this.input.keyboard.addKeys({
@@ -247,7 +251,8 @@ export class GameScene extends Phaser.Scene {
     this.skillKeys = {
         Q: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q),
         E: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
-        R: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R)
+        R: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R),
+        T: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.T) // 召唤技能
     };
 
     // 播放出生动画
@@ -399,6 +404,11 @@ export class GameScene extends Phaser.Scene {
     
     // 更新技能 (CD UI)
     this.skillManager.update(time);
+    
+    // 更新召唤物
+    if (this.summonManager) {
+        this.summonManager.update(time);
+    }
 
     // 更新碰撞检测
     this.collisionManager.update(time);
@@ -483,6 +493,13 @@ export class GameScene extends Phaser.Scene {
     // R键 - 毒镖术
     if (Phaser.Input.Keyboard.JustDown(this.skillKeys.R)) {
         this.skillManager.castSkill('R', time, targetX, targetY);
+    }
+    
+    // T键 - 灵猫分身 (召唤技能)
+    if (Phaser.Input.Keyboard.JustDown(this.skillKeys.T)) {
+        if (this.summonManager && this.summonManager.isUnlocked) {
+            this.summonManager.castSummon(time);
+        }
     }
   }
   
