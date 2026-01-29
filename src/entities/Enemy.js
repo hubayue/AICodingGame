@@ -100,6 +100,11 @@ export class Enemy {
     
     // 动画安全计时器：防止动画状态卡住
     this.animationSafetyTimer = null;
+    
+    // ========== 仇恨系统 ==========
+    this.threatTarget = null;        // 当前仇恨目标 (召唤物)
+    this.threatExpireTime = 0;       // 仇恨过期时间
+    this.threatDuration = 3000;      // 仇恨持续时间 (3秒)
   }
   
   /**
@@ -159,7 +164,7 @@ export class Enemy {
       if (time >= this.knockbackEndTime) {
         this.isBeingKnockedBack = false;
       } else {
-        // 击退期间不追击玩家
+        // 击退期间不追击
         return;
       }
     }
@@ -172,25 +177,30 @@ export class Enemy {
     
     const PhaserLib = getPhaser();
     
-    // 计算与玩家的距离
-    const distanceToPlayer = PhaserLib.Math.Distance.Between(
+    // ========== 仇恨系统：获取当前攻击目标 ==========
+    const targetInfo = this.getCurrentTarget(playerX, playerY, time);
+    const targetX = targetInfo.x;
+    const targetY = targetInfo.y;
+    
+    // 计算与目标的距离
+    const distanceToTarget = PhaserLib.Math.Distance.Between(
       this.physicsContainer.x, this.physicsContainer.y,
-      playerX, playerY
+      targetX, targetY
     );
     
-    // 计算追击玩家的角度
+    // 计算追击目标的角度
     const angle = PhaserLib.Math.Angle.Between(
       this.physicsContainer.x, this.physicsContainer.y,
-      playerX, playerY
+      targetX, targetY
     );
     
     // 攻击和移动逻辑
-    if (distanceToPlayer <= this.attackRange) {
+    if (distanceToTarget <= this.attackRange) {
       // 在攻击范围内
       
       // 如果太近了，尝试后退保持最小距离
-      if (distanceToPlayer < this.minAttackDistance) {
-        // 向远离玩家的方向移动
+      if (distanceToTarget < this.minAttackDistance) {
+        // 向远离目标的方向移动
         const retreatAngle = angle + Math.PI; // 反方向
         const retreatSpeed = GameConfig.ENEMY.SPEED * 0.5; // 后退速度较慢
         this.physicsContainer.body.setVelocity(
@@ -207,24 +217,27 @@ export class Enemy {
         this.playAttackAnimation();
         this.lastAttackTime = time;
         this.hasDealtDamageThisAttack = false;
+        
+        // 存储当前攻击的目标 (用于碰撞检测)
+        this.currentAttackTarget = targetInfo.target;
       }
     } else {
-      // 在攻击范围外，追击玩家
+      // 在攻击范围外，追击目标
       this.physicsContainer.body.setVelocity(
         Math.cos(angle) * GameConfig.ENEMY.SPEED,
         Math.sin(angle) * GameConfig.ENEMY.SPEED
       );
     }
     
-    // 面向处理：基于玩家位置，并添加翻转冷却防止疯狂翻转
-    const shouldFaceRight = playerX > this.physicsContainer.x;
+    // 面向处理：基于目标位置，并添加翻转冷却防止疯狂翻转
+    const shouldFaceRight = targetX > this.physicsContainer.x;
     if (shouldFaceRight !== this.facingRight && time - this.lastFlipTime >= this.flipCooldown) {
       if (shouldFaceRight) {
-        // 玩家在右边，不翻转（默认朝右）
+        // 目标在右边，不翻转（默认朝右）
         this.spineObject.setScale(this.spineScale, this.spineScale);
         this.facingRight = true;
       } else {
-        // 玩家在左边，翻转
+        // 目标在左边，翻转
         this.spineObject.setScale(-this.spineScale, this.spineScale);
         this.facingRight = false;
       }
@@ -270,13 +283,19 @@ export class Enemy {
   /**
    * 受到伤害
    * @param {number} amount - 伤害值
+   * @param {object} attacker - 攻击者 (可选，用于仇恨系统)
    * @returns {boolean} 是否被击杀
    */
-  takeDamage(amount) {
+  takeDamage(amount, attacker = null) {
     // 如果已经死亡，不再受到伤害
     if (this.isDead) return false;
 
     this.health -= amount;
+    
+    // 如果攻击者是召唤物，设置仇恨
+    if (attacker && attacker.constructor && attacker.constructor.name === 'Summon') {
+      this.setThreatTarget(attacker);
+    }
     
     if (this.health <= 0) {
       // 直接播放死亡动画，不播放受击动画
@@ -288,6 +307,58 @@ export class Enemy {
     this.playHitAnimation();
     
     return false;
+  }
+  
+  /**
+   * 设置仇恨目标
+   * @param {object} target - 仇恨目标 (召唤物)
+   */
+  setThreatTarget(target) {
+    if (!target || !target.isAlive) return;
+    
+    this.threatTarget = target;
+    this.threatExpireTime = this.scene.time.now + this.threatDuration;
+    // console.log(`[Enemy] 仇恨转移至召唤物`);
+  }
+  
+  /**
+   * 清除仇恨目标
+   */
+  clearThreatTarget() {
+    this.threatTarget = null;
+    this.threatExpireTime = 0;
+  }
+  
+  /**
+   * 获取当前有效的攻击目标坐标
+   * @param {number} playerX - 玩家X坐标
+   * @param {number} playerY - 玩家Y坐标
+   * @param {number} time - 当前时间
+   * @returns {{ x: number, y: number, target: object }}
+   */
+  getCurrentTarget(playerX, playerY, time) {
+    // 检查仇恨目标是否有效
+    if (this.threatTarget) {
+      // 检查仇恨是否过期
+      if (time > this.threatExpireTime) {
+        this.clearThreatTarget();
+      }
+      // 检查目标是否还活着
+      else if (!this.threatTarget.isAlive || !this.threatTarget.sprite || !this.threatTarget.sprite.active) {
+        this.clearThreatTarget();
+      }
+      else {
+        // 返回仇恨目标
+        return {
+          x: this.threatTarget.sprite.x,
+          y: this.threatTarget.sprite.y,
+          target: this.threatTarget
+        };
+      }
+    }
+    
+    // 默认返回玩家
+    return { x: playerX, y: playerY, target: null };
   }
   
   /**

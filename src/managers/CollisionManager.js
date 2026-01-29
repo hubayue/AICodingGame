@@ -48,6 +48,9 @@ export class CollisionManager {
     
     // 检测玩家与敌人的碰撞
     this.checkPlayerEnemyCollisions(time);
+    
+    // 检测敌人与召唤物的碰撞 (敌人攻击召唤物)
+    this.checkSummonEnemyCollisions(time);
 
     // 检测玩家与掉落物的碰撞 (收集)
     this.checkPlayerDropCollisions();
@@ -111,6 +114,44 @@ export class CollisionManager {
           !enemy.hasDealtDamageThisAttack) {
         this.handlePlayerEnemyCollision(this.player, enemy, time);
         enemy.hasDealtDamageThisAttack = true; // 标记本次攻击已造成伤害
+      }
+    }
+  }
+  
+  /**
+   * 检测敌人与召唤物的碰撞（敌人攻击召唤物）
+   * @param {number} time - 当前游戏时间
+   */
+  checkSummonEnemyCollisions(time) {
+    // 检查是否有召唤管理器
+    if (!this.scene.summonManager) return;
+    
+    const summons = this.scene.summonManager.getAliveSummons();
+    if (summons.length === 0) return;
+    
+    const enemies = this.enemyManager.getEnemies();
+    
+    for (const enemy of enemies) {
+      if (!enemy.active || !enemy.isAttacking) continue;
+      
+      // 检查敌人当前攻击目标是否为召唤物
+      const targetSummon = enemy.currentAttackTarget;
+      if (!targetSummon || !targetSummon.isAlive) continue;
+      
+      // 计算与目标召唤物的距离
+      const distanceToSummon = Phaser.Math.Distance.Between(
+        enemy.sprite.x, enemy.sprite.y,
+        targetSummon.sprite.x, targetSummon.sprite.y
+      );
+      
+      // 判定条件：在攻击范围内且尚未造成伤害
+      if (distanceToSummon <= enemy.attackRange && !enemy.hasDealtDamageThisAttack) {
+        // 对召唤物造成伤害
+        const damage = GameConfig.ENEMY.DAMAGE || 10;
+        targetSummon.takeDamage(damage);
+        enemy.hasDealtDamageThisAttack = true;
+        
+        // console.log(`[CollisionManager] 敌人攻击召唤物, 造成 ${damage} 伤害`);
       }
     }
   }

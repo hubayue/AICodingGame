@@ -387,7 +387,8 @@ export class Summon {
      */
     dealDamage(target) {
         const damage = this.getCurrentDamage();
-        const killed = target.takeDamage(damage);
+        // 传递 this 作为攻击者，用于仇恨系统
+        const killed = target.takeDamage(damage, this);
         
         // 播放命中特效
         this.playHitEffect(target.sprite.x, target.sprite.y);
