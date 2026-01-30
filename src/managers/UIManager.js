@@ -18,6 +18,7 @@ import { ScrollStatsFrame } from '../ui/hud/ScrollStatsFrame.js';
 import { SpiritStoneSlot } from '../ui/hud/SpiritStoneSlot.js';
 import { SkillSlotPanel } from '../ui/hud/SkillSlotPanel.js';
 import { DamageVignette } from '../ui/hud/DamageVignette.js';
+import { RadarCompass } from '../ui/hud/RadarCompass.js';
 
 export class UIManager {
     /**
@@ -54,6 +55,14 @@ export class UIManager {
         
         // 保存最大生命值供 update 使用
         this.maxHealth = maxHealth;
+
+        // ========== 左上角：雷达指示器 (新增) ==========
+        // 位于血条下方
+        this.radar = new RadarCompass(
+            this.scene, 
+            padding + 40, 
+            padding + 35 + 60 // 血条Y + 高度 + 间距
+        );
 
         // ========== 右上角：卷轴统计框 ==========
         
@@ -154,6 +163,11 @@ export class UIManager {
 
         // 更新经验条
         this.experienceBar.updateExp(exp, nextLevelExp);
+
+        // 更新雷达
+        if (this.radar && this.radar.visible) {
+            this.radar.update();
+        }
     }
 
     /**
@@ -278,6 +292,27 @@ export class UIManager {
     }
 
     /**
+     * 显示雷达指向目标
+     * @param {number} x Target World X
+     * @param {number} y Target World Y
+     * @param {Player} player 
+     */
+    showRadar(x, y, player) {
+        if (this.radar) {
+            this.radar.setTarget(x, y, player);
+        }
+    }
+
+    /**
+     * 隐藏雷达
+     */
+    hideRadar() {
+        if (this.radar) {
+            this.radar.clearTarget();
+        }
+    }
+
+    /**
      * 销毁 UI 管理器
      */
     destroy() {
@@ -300,6 +335,10 @@ export class UIManager {
                 component.destroy();
             }
         });
+
+        if (this.radar && this.radar.destroy) {
+            this.radar.destroy();
+        }
 
         // 清空引用
         this.healthBar = null;

@@ -54,6 +54,9 @@ export class CollisionManager {
 
     // 检测玩家与掉落物的碰撞 (收集)
     this.checkPlayerDropCollisions();
+
+    // 检测 BOSS 召唤点 (Wave 10)
+    this.checkPlayerBossSpawnPointCollision();
   }
   
   /**
@@ -351,6 +354,22 @@ export class CollisionManager {
                   }
               }
           }
+      }
+  }
+
+  /**
+   * 检测玩家与 Boss 召唤点的碰撞
+   */
+  checkPlayerBossSpawnPointCollision() {
+      const waveManager = this.scene.waveManager;
+      if (!waveManager || !waveManager.bossSpawnPoint) return;
+
+      const point = waveManager.bossSpawnPoint;
+      
+      // 使用物理重叠检测
+      // BossSpawnPoint 是一个 Container，且开启了 Arcade Physics
+      if (this.scene.physics.overlap(this.player.sprite, point)) {
+          waveManager.onBossSpawnPointReached();
       }
   }
 

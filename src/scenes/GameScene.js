@@ -413,6 +413,13 @@ export class GameScene extends Phaser.Scene {
     // 更新碰撞检测
     this.collisionManager.update(time);
     
+    // P键 - 调试：跳过关卡到Boss战
+    if (this.input.keyboard.checkDown(this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P), 2000)) {
+        if (this.waveManager) {
+            this.waveManager.debugSkipToBoss();
+        }
+    }
+
     // 更新 UI
     this.uiManager.update(
       this.player.health,

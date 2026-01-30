@@ -5,6 +5,7 @@
  */
 
 import { GameConfig } from '../config.js';
+import { BossSpawnPoint } from '../entities/BossSpawnPoint.js';
 
 export class WaveManager {
     /**
@@ -163,6 +164,81 @@ export class WaveManager {
             repeat: 3
         });
     }
+
+    /**
+     * 开启 Boss 寻找阶段 (Wave 10)
+     */
+    startBossHuntPhase() {
+        // 1. 设置 UI 文本
+        this.waveText.setText(`第 ${this.currentWave} 波 - 决战`);
+        this.progressText.setText(`寻找 Boss 巢穴!`);
+        this.countdownText.setVisible(false);
+
+        // 2. 生成 Boss 召唤点
+        // 计算生成位置：玩家当前位置 + 随机角度 * 距离(1500-2500)
+        const player = this.scene.player;
+        const radius = Phaser.Math.Between(1500, 2500);
+        const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+        
+        const targetX = player.sprite.x + Math.cos(angle) * radius;
+        const targetY = player.sprite.y + Math.sin(angle) * radius;
+
+        // 创建实体
+        this.bossSpawnPoint = new BossSpawnPoint(this.scene, targetX, targetY);
+        
+        // 3. 激活雷达
+        if (this.scene.uiManager) {
+            this.scene.uiManager.showRadar(targetX, targetY, player);
+        }
+
+        // 4. 发送提示
+        if (this.scene.floatingTextManager) {
+            this.scene.floatingTextManager.showText(
+                player.sprite.x, player.sprite.y - 100,
+                "寻找红色反应!", '#FF0000', 30
+            );
+        }
+    }
+
+    /**
+     * 玩家到达 Boss 召唤点
+     */
+    onBossSpawnPointReached() {
+        if (!this.bossSpawnPoint) return;
+
+        // 1. 触发点特效
+        this.bossSpawnPoint.trigger();
+        this.bossSpawnPoint = null;
+
+        // 2. 隐藏雷达
+        if (this.scene.uiManager) {
+            this.scene.uiManager.hideRadar();
+        }
+
+        // 3. 开始 Boss 战逻辑 (暂时用文字代替)
+        const centerX = GameConfig.CANVAS_WIDTH / 2;
+        const centerY = GameConfig.CANVAS_HEIGHT / 2;
+        
+        const bossText = this.scene.add.text(centerX, centerY, 'BOSS 降临!\n(Demo 结束)', {
+            fontFamily: '"Microsoft YaHei"',
+            fontSize: '64px',
+            color: '#FF0000',
+            stroke: '#FFF',
+            strokeThickness: 4,
+            align: 'center'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2000);
+
+        this.scene.tweens.add({
+            targets: bossText,
+            scale: { from: 0.5, to: 1 },
+            alpha: { from: 0, to: 1 },
+            duration: 1000,
+            ease: 'Bounce.out'
+        });
+    }
+
+    /**
+     * 开始生成敌人
     
     /**
      * 开始生成敌人
@@ -448,6 +524,24 @@ export class WaveManager {
         // 波次管理器的更新逻辑（如果需要）
     }
     
+    /**
+     * 调试方法：直接跳到 Boss 关卡
+     */
+    debugSkipToBoss() {
+        console.log("【Cheat】跳过当前波次，直接进入 BOSS 战！");
+        
+        // 1. 结束当前波次逻辑
+        if (this.spawnTimer) this.spawnTimer.remove();
+        this.isWaveActive = false;
+        this.clearRemainingEnemies();
+
+        // 2. 也是最重要的，模拟进入第10波
+        this.currentWave = 10;
+        
+        // 3. 启动 Boss 阶段
+        this.startBossHuntPhase();
+    }
+
     /**
      * 销毁
      */
