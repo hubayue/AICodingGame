@@ -206,34 +206,88 @@ export class WaveManager {
     onBossSpawnPointReached() {
         if (!this.bossSpawnPoint) return;
 
-        // 1. 触发点特效
+        // 1. 先获取 BossSpawnPoint 位置用于生成 Boss（在调用 trigger 之前，因为 trigger 会销毁对象）
+        const bossX = this.bossSpawnPoint.x;
+        const bossY = this.bossSpawnPoint.y;
+        
+        // 2. 触发点特效（这会销毁 bossSpawnPoint）
         this.bossSpawnPoint.trigger();
         this.bossSpawnPoint = null;
 
-        // 2. 隐藏雷达
+        // 3. 隐藏雷达
         if (this.scene.uiManager) {
             this.scene.uiManager.hideRadar();
         }
 
-        // 3. 开始 Boss 战逻辑 (暂时用文字代替)
+        // 4. 调用 BossManager 生成 Boss
+        if (this.scene.bossManager) {
+            this.scene.bossManager.spawnBoss(bossX, bossY);
+        }
+        
+        // 5. 监听 Boss 击杀事件
+        this.scene.events.once('boss-killed', () => {
+            this.onBossDefeated();
+        });
+    }
+    
+    /**
+     * Boss 被击败后的处理
+     */
+    onBossDefeated() {
         const centerX = GameConfig.CANVAS_WIDTH / 2;
         const centerY = GameConfig.CANVAS_HEIGHT / 2;
         
-        const bossText = this.scene.add.text(centerX, centerY, 'BOSS 降临!\n(Demo 结束)', {
-            fontFamily: '"Microsoft YaHei"',
-            fontSize: '64px',
-            color: '#FF0000',
-            stroke: '#FFF',
-            strokeThickness: 4,
-            align: 'center'
+        // 1. 清除全场敌人
+        this.clearRemainingEnemies();
+        
+        // 2. 显示胜利信息
+        const victoryText = this.scene.add.text(centerX, centerY - 80, 
+            '🎊 功德圆满 🎊', {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '56px',
+            fontStyle: 'bold',
+            color: '#FFD700',
+            stroke: '#000000',
+            strokeThickness: 6
         }).setOrigin(0.5).setScrollFactor(0).setDepth(2000);
-
+        
+        const subText = this.scene.add.text(centerX, centerY + 20,
+            `你已击败守护神兽，修为大进！`, {
+            fontFamily: '"Microsoft YaHei", sans-serif',
+            fontSize: '24px',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(2000);
+        
+        // 动画效果
         this.scene.tweens.add({
-            targets: bossText,
+            targets: [victoryText, subText],
             scale: { from: 0.5, to: 1 },
             alpha: { from: 0, to: 1 },
             duration: 1000,
             ease: 'Bounce.out'
+        });
+        
+        // 更新 UI
+        this.waveText.setText('已通关');
+        this.progressText.setText('');
+
+        // 3. 弹出通关结算界面 (复用 GameOverPanel，但修改标题)
+        this.scene.time.delayedCall(2000, () => {
+            if (this.scene.uiManager) {
+                // 修改标题为通关
+                if (this.scene.uiManager.gameOverPanel && this.scene.uiManager.gameOverPanel.titleText) {
+                    this.scene.uiManager.gameOverPanel.titleText.setText('大获全胜');
+                    this.scene.uiManager.gameOverPanel.titleText.setFill('#FFD700'); // 金色
+                }
+                
+                this.scene.uiManager.showGameOver(
+                    this.scene.gameState.getElapsedTime(),
+                    this.scene.gameState.kills,
+                    () => this.scene.restart()
+                );
+            }
         });
     }
 

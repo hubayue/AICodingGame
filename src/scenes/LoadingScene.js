@@ -130,6 +130,9 @@ export class LoadingScene extends Phaser.Scene {
         // NPC 灵猫分身 Spine 动画
         this.load.spine('npc_cat', 'assets/Spine/NPC/cha_3114.json', 'assets/Spine/NPC/cha_3114.atlas', true);
         
+        // Boss 龙形 Spine 动画 (青龙)
+        this.load.spine('boss_dragon', 'assets/Spine/Boss/qinglongD.json', 'assets/Spine/Boss/qinglongD.atlas', true);
+        
         // 出生特效
         this.load.spritesheet('spawn_effect', 'assets/images/spawn_effect.png', {
             frameWidth: 200,

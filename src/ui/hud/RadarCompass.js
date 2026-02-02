@@ -99,7 +99,7 @@ export class RadarCompass extends Phaser.GameObjects.Container {
         const px = this.player.physicsContainer.x;
         const py = this.player.physicsContainer.y;
 
-        // 1. 计算角度
+        // 1. 计算角度 (从玩家指向目标)
         const angle = Phaser.Math.Angle.Between(px, py, this.target.x, this.target.y);
         
         // 旋转指针容器

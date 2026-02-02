@@ -104,6 +104,10 @@ export class SpineProjectile {
     /**
      * 获取当前位置
      */
+    get active() {
+        return !this.isDestroyed;
+    }
+
     get x() {
         if (this.spineObject) {
             return this.physicsContainer.x;

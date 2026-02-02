@@ -57,6 +57,12 @@ export class CollisionManager {
 
     // 检测 BOSS 召唤点 (Wave 10)
     this.checkPlayerBossSpawnPointCollision();
+    
+    // 检测 Boss 子弹与玩家的碰撞
+    this.checkBossProjectilePlayerCollisions(time);
+    
+    // 检测玩家投射物与 Boss 的碰撞
+    this.checkProjectileBossCollisions(time);
   }
   
   /**
@@ -212,6 +218,11 @@ export class CollisionManager {
    * @param {number} time - 当前游戏时间
    */
   handleProjectileEnemyCollision(projectile, enemy, time) {
+    // 检查是否是 Boss 发射的投射物，Boss 子弹不伤怪物
+    if (projectile.isBossProjectile) {
+        return;
+    }
+
     // 检查弹幕配置的特殊效果
     const config = projectile.config;
 
@@ -401,5 +412,194 @@ export class CollisionManager {
     
     // 击退敌人
     enemy.knockback(player.sprite.x, player.sprite.y, time);
+  }
+  
+  /**
+   * 检测 Boss 子弹与玩家的碰撞
+   * @param {number} time - 当前游戏时间
+   */
+  checkBossProjectilePlayerCollisions(time) {
+    // 检查是否有 BossManager
+    if (!this.scene.bossManager) return;
+    
+    const bossProjectiles = this.scene.bossManager.getBossProjectiles();
+    if (!bossProjectiles || bossProjectiles.length === 0) return;
+    
+    // 检查玩家是否无敌或死亡
+    if (this.player.isInvincible || this.player.isDead) return;
+    
+    for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+      const projectile = bossProjectiles[i];
+      
+      // 注意：SpineProjectile 类没有 .active 属性，只有 .isDestroyed
+      // 我们已经给 SpineProjectile 增加了 .active getter，但为了保险也检查 .isDestroyed
+      if (!projectile || projectile.isDestroyed) continue;
+      
+      // 获取投射物位置
+      const projX = projectile.x;
+      const projY = projectile.y;
+      const projRadius = projectile.radius || 30;
+      
+      // 计算与玩家的距离
+      const dist = Phaser.Math.Distance.Between(
+        projX, projY,
+        this.player.sprite.x, this.player.sprite.y
+      );
+      
+      const playerRadius = GameConfig.PLAYER.RADIUS || 20;
+      
+      if (dist < projRadius + playerRadius) {
+        this.handleBossProjectileHit(projectile, time);
+      }
+    }
+  }
+  
+  /**
+   * 处理 Boss 子弹命中玩家
+   * @param {*} projectile - Boss 子弹
+   * @param {number} time - 当前时间
+   */
+  handleBossProjectileHit(projectile, time) {
+    // 获取伤害值
+    const damage = (projectile.config && projectile.config.damage) 
+      ? projectile.config.damage 
+      : GameConfig.BOSS.DRAGON.DRAGON_BREATH.DAMAGE;
+    
+    // 对玩家造成伤害
+    this.player.takeDamage(damage, time);
+    
+    // 显示伤害数字
+    if (this.floatingTextManager) {
+      this.floatingTextManager.showText(
+        this.player.sprite.x,
+        this.player.sprite.y - 40,
+        damage.toString(),
+        '#ff4444',
+        26
+      );
+    }
+    
+    // 销毁子弹
+    if (projectile.destroy) {
+      projectile.destroy();
+    }
+    
+    // 从 BossManager 移除
+    if (this.scene.bossManager) {
+      this.scene.bossManager.removeBossProjectile(projectile);
+    }
+  }
+  
+  /**
+   * 检测玩家投射物与 Boss 的碰撞
+   * @param {number} time - 当前游戏时间
+   */
+  checkProjectileBossCollisions(time) {
+    // 检查是否有 BossManager 和活跃的 Boss
+    if (!this.scene.bossManager) return;
+    
+    const boss = this.scene.bossManager.getActiveBoss();
+    if (!boss || !boss.active) return;
+    
+    // 检查所有玩家投射物
+    const projectiles = this.projectileManager.projectiles;
+    const spineProjectiles = this.projectileManager.spineProjectiles || [];
+    const allProjectiles = [...projectiles, ...spineProjectiles];
+    
+    for (let i = allProjectiles.length - 1; i >= 0; i--) {
+      const projectile = allProjectiles[i];
+      
+      if (!projectile || projectile.isDestroyed) continue;
+      
+      // 跳过 Boss 自己的子弹
+      if (projectile.isBossProjectile) continue;
+      
+      // 获取投射物位置
+      let projX, projY, projRadius;
+      
+      if (projectile.sprite) {
+        projX = projectile.sprite.x;
+        projY = projectile.sprite.y;
+        projRadius = projectile.radius || 15;
+      } else {
+        projX = projectile.x;
+        projY = projectile.y;
+        projRadius = projectile.radius || 15;
+      }
+      
+      // 计算与 Boss 的距离
+      const dist = Phaser.Math.Distance.Between(
+        projX, projY,
+        boss.x, boss.y
+      );
+      
+      if (dist < projRadius + boss.radius) {
+        this.handleProjectileBossCollision(projectile, boss, time);
+      }
+    }
+  }
+  
+  /**
+   * 处理玩家投射物与 Boss 的碰撞
+   * @param {*} projectile - 玩家投射物
+   * @param {Boss} boss - Boss 实例
+   * @param {number} time - 当前时间
+   */
+  handleProjectileBossCollision(projectile, boss, time) {
+    // 对 Boss 造成伤害
+    const damage = projectile.damage || 10;
+    const isKilled = boss.takeDamage(damage);
+    
+    // 处理弹幕穿透或销毁
+    if (projectile.config && projectile.config.TICK_RATE) {
+      // 持续伤害类型，不销毁
+    } else {
+      if (projectile.pierceCount && projectile.pierceCount > 0) {
+        projectile.pierceCount--;
+      } else {
+        projectile.destroy();
+        this.projectileManager.removeProjectile(projectile);
+      }
+    }
+    
+    // 如果 Boss 被击杀，触发击除事件
+    if (isKilled) {
+      // Boss 死亡处理已在 Boss.die() 和 BossManager.onBossKilled() 中处理
+      this.gameStateManager.addKill();
+    }
+    
+    // 火球爆炸效果
+    if (projectile.config && projectile.config.ID === GameConfig.SKILLS.FIRE.ID) {
+      this.handleFireballExplosionOnBoss(projectile, boss, time);
+    }
+  }
+  
+  /**
+   * 处理火球在 Boss 身上爆炸
+   * @param {*} projectile 
+   * @param {Boss} boss 
+   * @param {number} time 
+   */
+  handleFireballExplosionOnBoss(projectile, boss, time) {
+    const config = projectile.config;
+    const radius = config.EXPLOSION_RADIUS || 60;
+    
+    // 屏幕震动
+    const shakeIntensity = config.SHAKE_INTENSITY || 0.01;
+    const shakeDuration = config.SHAKE_DURATION || 200;
+    this.scene.cameras.main.shake(shakeDuration, shakeIntensity);
+    
+    // 爆炸视觉效果
+    const projX = projectile.sprite ? projectile.sprite.x : projectile.x;
+    const projY = projectile.sprite ? projectile.sprite.y : projectile.y;
+    
+    const explosion = this.scene.add.circle(projX, projY, radius, 0xFF4500, 0.5);
+    this.scene.tweens.add({
+      targets: explosion,
+      alpha: 0,
+      scale: 1.5,
+      duration: 200,
+      onComplete: () => explosion.destroy()
+    });
   }
 }

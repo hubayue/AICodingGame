@@ -294,5 +294,100 @@ export const GameConfig = {
               LIFESPAN: 800
           }
       }
+  },
+
+  // Boss 配置
+  BOSS: {
+      // 龙形 Boss - 青龙
+      DRAGON: {
+          ID: 'qinglong',
+          NAME: '青龙',
+          
+          // 基础属性
+          HEALTH: 1000,
+          DAMAGE: 30,
+          SPEED: 50,
+          RADIUS: 100,
+          KNOCKBACK_RESISTANCE: 0.9,    // 击退抗性 (90%)
+          
+          // 攻击配置
+          ATTACK: {
+              COOLDOWN: 2500,            // 攻击冷却（毫秒）
+              RANGE: 450,                // 攻击范围
+              MIN_DISTANCE: 180,         // 最小攻击距离（保持远程）
+          },
+          
+          // 技能 CD 配置
+          SKILLS: {
+              DRAGON_BREATH: 5000,       // 龙息 CD
+              ARC_FIRE: 7000,            // 弧形火焰 CD
+              TRACKING_FIRE: 10000,      // 追踪火球 CD
+          },
+          
+          // 龙息技能（远程攻击）
+          DRAGON_BREATH: {
+              DAMAGE: 35,
+              SPEED: 280,
+              PROJECTILE_COUNT: 5,       // 连续射击次数
+              INTERVAL: 1000,            // 射击间隔改为 1s
+              SPINE_ASSET: 'effect_two',
+              ANIM_NAME: 'fly_22',
+              SCALE: 0.8,
+              RADIUS: 30,
+          },
+          
+          // 弧形火焰
+          ARC_FIRE: {
+              DAMAGE: 30,
+              SPEED: 320,
+              PROJECTILE_COUNT: 7,       // 扇形弹数
+              SPREAD_ANGLE: 60,          // 扇形总角度
+              SPINE_ASSET: 'effect_two',
+              ANIM_NAME: 'fly_36',
+              SCALE: 0.8,
+              RADIUS: 30,
+          },
+          
+          // 追踪火球 (已移除解锁机制，改为备用或特定阶段)
+          TRACKING_FIRE: {
+              DAMAGE: 40,
+              SPEED: 220,
+              TRACKING_DISTANCE: 400,    // 最大追踪距离
+              SPINE_ASSET: 'effect_two',
+              ANIM_NAME: 'fly_49',
+              SCALE: 0.9,
+              RADIUS: 35,
+          },
+          
+          // 狂暴模式
+          RAGE: {
+              THRESHOLD: 0.5,            // 50% 血量触发
+              ATTACK_SPEED_BONUS: 0.3,   // 普攻冷却缩减 (30%)
+              SKILL_COOLDOWN_REDUCTION: 0.4, // 技能冷却缩减 (40%)
+              MOVE_SPEED_BONUS: 0.2,     // 移动速度 +20%
+              TINT: 0xff6666,            // 狂暴时着色（红色）
+          },
+          
+          // 掉落配置
+          DROPS: {
+              EXP_ORB_COUNT: 20,
+              EXP_PER_ORB: 15,
+              SPIRIT_STONE_COUNT: 8,
+          },
+          
+          // Spine 资源
+          SPINE_ASSET: 'boss_dragon',
+          ANIMATIONS: {
+              IDLE: 'dj',
+              ATTACK: 'gj',
+              HURT: 'sj',
+              MOVE: 'yd',
+              DEATH: 'sw'
+          },
+          SCALE: 0.3,                    // 缩小一半
+          
+          // 触发条件
+          SPAWN_WAVE: 10,                // 第10波次后触发
+      }
   }
 };

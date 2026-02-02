@@ -19,6 +19,7 @@ import { SpiritStoneSlot } from '../ui/hud/SpiritStoneSlot.js';
 import { SkillSlotPanel } from '../ui/hud/SkillSlotPanel.js';
 import { DamageVignette } from '../ui/hud/DamageVignette.js';
 import { RadarCompass } from '../ui/hud/RadarCompass.js';
+import { BossHPBar } from '../ui/hud/BossHPBar.js';
 
 export class UIManager {
     /**
@@ -62,6 +63,13 @@ export class UIManager {
             this.scene, 
             padding + 40, 
             padding + 35 + 60 // 血条Y + 高度 + 间距
+        );
+
+        // ========== 顶部：Boss 血条 (新增) ==========
+        this.bossHPBar = new BossHPBar(
+            this.scene,
+            GameConfig.CANVAS_WIDTH / 2,
+            50
         );
 
         // ========== 右上角：卷轴统计框 ==========
@@ -135,6 +143,27 @@ export class UIManager {
         // ========== 游戏结束面板 ==========
         
         this.gameOverPanel = new GameOverPanel(this.scene);
+    }
+
+    /**
+     * 更新 Boss 血条
+     * @param {number} current 
+     * @param {number} max 
+     * @param {string} name 
+     */
+    updateBossHP(current, max, name) {
+        if (this.bossHPBar) {
+            this.bossHPBar.updateHP(current, max, name);
+        }
+    }
+
+    /**
+     * 隐藏 Boss 血条
+     */
+    hideBossHP() {
+        if (this.bossHPBar) {
+            this.bossHPBar.setVisible(false);
+        }
     }
 
     /**

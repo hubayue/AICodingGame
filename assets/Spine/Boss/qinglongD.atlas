@@ -1,0 +1,118 @@
+
+qinglongD.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+huzi1
+  rotate: true
+  xy: 229, 110
+  size: 54, 49
+  orig: 54, 49
+  offset: 0, 0
+  index: -1
+huzi2
+  rotate: false
+  xy: 254, 217
+  size: 38, 52
+  orig: 38, 52
+  offset: 0, 0
+  index: -1
+jianjia
+  rotate: true
+  xy: 82, 101
+  size: 67, 64
+  orig: 67, 64
+  offset: 0, 0
+  index: -1
+jiaoH
+  rotate: false
+  xy: 2, 27
+  size: 78, 141
+  orig: 78, 141
+  offset: 0, 0
+  index: -1
+kai2
+  rotate: true
+  xy: 148, 77
+  size: 87, 79
+  orig: 87, 79
+  offset: 0, 0
+  index: -1
+longzhu
+  rotate: true
+  xy: 82, 27
+  size: 72, 58
+  orig: 72, 58
+  offset: 0, 0
+  index: -1
+meimao
+  rotate: true
+  xy: 254, 185
+  size: 30, 43
+  orig: 30, 43
+  offset: 0, 0
+  index: -1
+shenti
+  rotate: false
+  xy: 2, 271
+  size: 303, 237
+  orig: 303, 237
+  offset: 0, 0
+  index: -1
+shouH
+  rotate: false
+  xy: 152, 166
+  size: 100, 103
+  orig: 100, 103
+  offset: 0, 0
+  index: -1
+shouQ
+  rotate: true
+  xy: 2, 170
+  size: 99, 148
+  orig: 99, 148
+  offset: 0, 0
+  index: -1
+tou
+  rotate: false
+  xy: 307, 316
+  size: 187, 192
+  orig: 187, 195
+  offset: 0, 0
+  index: -1
+toufa
+  rotate: true
+  xy: 307, 128
+  size: 186, 145
+  orig: 186, 145
+  offset: 0, 0
+  index: -1
+xiaba
+  rotate: true
+  xy: 454, 97
+  size: 57, 54
+  orig: 67, 62
+  offset: 10, 0
+  index: -1
+xu
+  rotate: false
+  xy: 496, 337
+  size: 7, 171
+  orig: 7, 171
+  offset: 0, 0
+  index: -1
+yun
+  rotate: true
+  xy: 454, 156
+  size: 158, 38
+  orig: 158, 38
+  offset: 0, 0
+  index: -1
+yy
+  rotate: false
+  xy: 280, 91
+  size: 72, 35
+  orig: 100, 41
+  offset: 14, 3
+  index: -1

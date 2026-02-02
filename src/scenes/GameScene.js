@@ -14,6 +14,7 @@ import { DropManager } from '../managers/DropManager.js';
 import { FloatingTextManager } from '../managers/FloatingTextManager.js';
 import { WaveManager } from '../managers/WaveManager.js';
 import { SummonManager } from '../managers/SummonManager.js';
+import { BossManager } from '../managers/BossManager.js';
 import { LevelUpPanel } from '../ui/panels/LevelUpPanel.js';
 import { BackgroundSystem } from '../systems/BackgroundSystem.js';
 import { GameConfig } from '../config.js';
@@ -235,6 +236,9 @@ export class GameScene extends Phaser.Scene {
     // 初始化召唤管理器
     this.summonManager = new SummonManager(this, this.player, this.enemyManager);
     
+    // 初始化 Boss 管理器
+    this.bossManager = new BossManager(this, this.player, this.projectileManager);
+    
     // 设置键盘输入
     this.cursors = this.input.keyboard.createCursorKeys();
     this.wasd = this.input.keyboard.addKeys({
@@ -408,6 +412,11 @@ export class GameScene extends Phaser.Scene {
     // 更新召唤物
     if (this.summonManager) {
         this.summonManager.update(time);
+    }
+    
+    // 更新 Boss
+    if (this.bossManager) {
+        this.bossManager.update(time);
     }
 
     // 更新碰撞检测
