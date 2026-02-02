@@ -106,8 +106,10 @@ export class ProjectileManager {
     const projectile = new SpineProjectile(this.scene, x, y, targetX, targetY, config);
     this.spineProjectiles.push(projectile);
     
-    // 设置碰撞检测
-    this.setupSpineProjectileCollision(projectile);
+    // 设置碰撞检测 (Boss 子弹不与怪物碰撞)
+    if (!config.isBossProjectile) {
+        this.setupSpineProjectileCollision(projectile);
+    }
     
     return projectile;
   }

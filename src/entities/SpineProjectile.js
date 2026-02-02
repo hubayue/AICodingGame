@@ -48,6 +48,7 @@ export class SpineProjectile {
         
         // 状态
         this.isDestroyed = false;
+        this.isBossProjectile = config.isBossProjectile || false;
         this.creationTime = scene.time.now;
         
         // 计算初始方向
@@ -199,6 +200,11 @@ export class SpineProjectile {
      * @returns {boolean} 是否应该销毁弹幕
      */
     onHitEnemy(enemy) {
+        // 如果是 Boss 发射的投射物，不伤怪物
+        if (this.isBossProjectile) {
+            return false;
+        }
+
         // 检查是否已经命中过这个敌人
         if (this.hitEnemies.has(enemy)) {
             return false; // 不重复伤害，也不销毁
