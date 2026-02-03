@@ -1,97 +1,47 @@
-# 凡喵修仙传
+# 凡喵修仙传 (Fan Miao Xiu Xian Zhuan)
 
-一款类似 Vampire Survivors 的 Roguelike 生存游戏，融合了中国修仙元素。
+> 🚀 **GitHub 仓库地址**：[https://github.com/hubayue/AICodingGame](https://github.com/hubayue/AICodingGame)
 
-## 项目结构
+一款基于 **AICoding（全 AI 编程）** 开发范式打造的 Roguelike 修仙生存射击游戏 Demo。本项目旨在探索和验证在不手动编写一行代码的前提下，利用 AI 工具链快速构建游戏原型的可行性。
 
-```
-cultivation-survivor/
-├── index.html              # 游戏入口 HTML
-├── src/
-│   ├── main.js            # Phaser 配置和启动
-│   ├── config.js          # 游戏常量配置
-│   ├── scenes/            # 游戏场景
-│   ├── entities/          # 游戏实体（玩家、敌人、弹幕）
-│   └── managers/          # 游戏管理器（生成、碰撞、UI等）
-└── assets/                # 资源文件
-```
+## 🚀 项目核心研究
+本项目不仅是一个游戏 Demo，更是一次对 AI 协作开发模式的深度实验。
+*   **详细阶段性总结**：请参阅 [AICODING_RESEARCH_SUMMARY.md](AICODING_RESEARCH_SUMMARY.md) 了解研究目标、工作流复盘、AI Skill 定义及核心挑战。
+*   **架构设计**：请参阅 [ARCHITECTURE.md](ARCHITECTURE.md) 查看最新的模块化架构与数据流设计。
 
-## 技术栈
+## 🎮 游戏特性
+*   **修仙割草**：玩家控制灵猫在无尽地图中生存，自动释放五行技能攻击敌人。
+*   **肉鸽进化**：通过战斗升级，在随机天赋中构建自己的修仙流派（金、火、木、融合技等）。
+*   **境界系统**：实现从“炼气”到“化神”的局外成长，通过境界突破提升全局战力。
+*   **Boss 挑战**：遭遇具有复杂 AI 与 Spine 动画表现的青龙 Boss。
+*   **视觉表现**：集成 Spine 骨骼动画，利用程序化粒子特效实现灵力交互感。
 
-- **Phaser 3**: 游戏引擎框架
-- **JavaScript (ES6+)**: 编程语言
-- **HTML5 Canvas**: 渲染目标
+## 🛠 技术栈
+*   **游戏引擎**: Phaser 3 (JavaScript)
+*   **AI 开发环境**: Trae IDE
+*   **视觉验证**: Google Antigravity (视觉反馈闭环)
+*   **资产管线**: Spine (动画), Python (自动化脚本), Google BananaPro (UI/背景)
+*   **开发方法论**: Kiro Spec 模式 (Requirements, Design, Tasks)
 
-## 运行游戏
+## 🏃 运行指南
+由于使用了 ES6 模块，需要通过 HTTP 服务器运行：
 
-由于使用了 ES6 模块，需要通过 HTTP 服务器运行游戏：
+1.  **Python**: `python -m http.server 8000`
+2.  **Node.js**: `npx serve`
+3.  **VS Code**: 使用 Live Server 扩展。
 
-### 方法 1: 使用 Python
-```bash
-python -m http.server 8000
-```
+访问 `http://localhost:8000` 即可开始游戏。
 
-### 方法 2: 使用 Node.js
-```bash
-npx serve
-```
+## 🕹 游戏控制
+*   **WASD / 方向键**: 移动角色
+*   **空格 / Shift**: 冲刺 (Dash)
+*   **鼠标**: 控制朝向与攻击指向
+*   **自动攻击**: 角色会自动释放已学习的技能
 
-### 方法 3: 使用 VS Code Live Server
-安装 Live Server 扩展，右键 index.html 选择 "Open with Live Server"
+## 📂 归档说明
+历史开发规格文档与任务日志已移至 `docs/archive/` 目录进行统一管理：
+*   `docs/archive/specs/`: 历史迭代的需求与设计文档。
+*   `docs/archive/task_logs/`: 开发过程中的任务修复记录与 AI 交互日志。
 
-然后在浏览器中访问 `http://localhost:8000`（或对应端口）
-
-## 游戏控制
-
-- **WASD / 方向键**: 移动角色
-- **鼠标**: 控制角色朝向和攻击方向
-- **自动攻击**: 角色会自动向鼠标方向发射灵气弹
-
-## 开发状态
-
-当前为 MVP 版本，所有核心功能已完成：
-- ✅ 项目初始化与配置
-- ✅ 玩家控制系统
-- ✅ 弹幕系统
-- ✅ 敌人系统
-- ✅ 碰撞与伤害系统
-- ✅ UI 系统
-- ✅ 游戏状态管理
-- ✅ 主游戏场景整合
-
-## 游戏特性
-
-- 玩家角色自由移动（WASD 或方向键）
-- 角色朝向鼠标方向，自动释放灵气弹攻击
-- 敌人持续生成并追击玩家
-- 完整的碰撞检测和伤害系统
-- 玩家受伤后有无敌时间和闪烁效果
-- 实时显示生命值、击杀数和游戏时间
-- 游戏结束界面和重启功能
-
-## 游戏机制
-
-### 玩家
-- 初始生命值：100
-- 移动速度：150 像素/秒
-- 攻击间隔：1 秒
-- 受伤后有 0.5 秒无敌时间
-
-### 敌人
-- 生命值：30
-- 移动速度：80 像素/秒
-- 伤害：5
-- 生成间隔：
-  - 0-30 秒：每 2 秒生成一个
-  - 30-60 秒：每 1.5 秒生成一个
-  - 60 秒后：每 1 秒生成一个
-- 最大数量：50 个
-
-### 弹幕
-- 伤害：10
-- 飞行速度：300 像素/秒
-- 击中敌人后销毁
-
-## 规格文档
-
-详细的需求、设计和任务文档位于 `.kiro/specs/cultivation-survivor-mvp/` 目录。
+---
+*本项目由 AICoding 驱动，全程未手动编写一行代码。*
